@@ -45,6 +45,9 @@ jobs:
           echo "V=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
 
       - name: Build
+        env:
+          # @vscode/ripgrep downloads its binary from the GitHub API at install: authenticate to avoid the rate limit.
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           npm ci
           npm run build --if-present
