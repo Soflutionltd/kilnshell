@@ -30,6 +30,12 @@ checks.push(function mcpConfigurationStartsNoUpstreamServer() {
     'these files still name the Desktop Commander server');
 });
 
+// The plugin marketplaces of the repository list Kilnshell, under its publisher.
+checks.push(function pluginMarketplacesListNoUpstreamPlugin() {
+  assert.deepStrictEqual(namingUpstream('.cursor-plugin', '.claude-plugin', 'plugin'), [],
+    'these files still name the Desktop Commander plugin or its author');
+});
+
 function run() {
   const failures = [];
   for (const check of checks) {
