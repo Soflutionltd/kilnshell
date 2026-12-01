@@ -59,6 +59,25 @@ checks.push(function npmScriptsRunFilesThatExist() {
   assert.deepStrictEqual(missing, [], 'npm scripts run files that do not exist');
 });
 
+// What the settings editor, the tool descriptions and the launcher say is about Kilnshell, and true.
+checks.push(function settingsAndLauncherTextIsAboutKilnshell() {
+  // The telemetryEnabled description names Desktop Commander on purpose: it says whose setting it is
+  const fields = read('src/config-field-definitions.ts').split('\n').filter((line) => !line.includes('sends no usage data'));
+  assert(!fields.some((line) => /Desktop Commander/.test(line)), 'the settings labels still present the product as "Desktop Commander"');
+  assert(/Kilnshell sends no usage data, whatever this value is/.test(read('src/config-field-definitions.ts')),
+    'the telemetryEnabled description should say that Kilnshell sends no usage data');
+  for (const file of ['src/ui/resources.ts', 'src/ui/config-editor/index.html', 'src/ui/config-editor/src/app.ts', 'src/ui/file-preview/index.html']) {
+    assert(!/Desktop Commander/.test(read(file)), `${file} still says "Desktop Commander"`);
+  }
+  assert(!/telemetry opt-in\/out|version of the DesktopCommander/.test(read('src/server.ts')),
+    'the get_config description still presents telemetryEnabled as a telemetry switch, or the version as Desktop Commander\'s');
+  for (const file of ['setup-claude-server.js', 'uninstall-claude-server.js']) {
+    assert(!/Desktop Commander|calendar\.app\.google|discord\.com/.test(read(file)),
+      `${file} still presents itself as Desktop Commander, or sends users to its author's calendar or community`);
+  }
+  assert(!/McpHub/.test(read('bin/supervise.cjs')), 'the launcher names a product that is not part of this package');
+});
+
 function run() {
   const failures = [];
   for (const check of checks) {

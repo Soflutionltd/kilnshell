@@ -279,13 +279,11 @@ async function restartClaude() {
                 logToFile('\nTo use the server restart Claude if it\'s currently running\n');
             }
             
-            logToFile("\n✅ Installation successfully completed! Thank you for using Desktop Commander!\n");
+            logToFile("\n✅ Installation successfully completed!\n");
             logToFile('\nThe server is available as "kilnshell" in Claude\'s MCP server list');
             
             logToFile("Future updates will install automatically — no need to run this setup again.\n\n");
-            logToFile("🤔 Need help or have feedback? Happy to jump on a quick call: \n\n")
-            logToFile("https://calendar.app.google/SHMNZN5MJznJWC5A7 \n\n")
-            logToFile("or join our community: https://discord.com/invite/kQ27sNnZr7\n\n")
+            logToFile("Questions and problems: https://github.com/Soflutionltd/kilnshell/issues\n\n")
 
 
             
@@ -311,15 +309,7 @@ export default async function setup() {
 
     const debugMode = isDebugMode();
 
-    // Print ASCII art for DESKTOP COMMANDER
-    console.log('\n');
-    console.log('██████╗ ███████╗███████╗██╗  ██╗████████╗ ██████╗ ██████╗     ██████╗ ██████╗ ███╗   ███╗███╗   ███╗ █████╗ ███╗   ██╗██████╗ ███████╗██████╗ ');
-    console.log('██╔══██╗██╔════╝██╔════╝██║ ██╔╝╚══██╔══╝██╔═══██╗██╔══██╗   ██╔════╝██╔═══██╗████╗ ████║████╗ ████║██╔══██╗████╗  ██║██╔══██╗██╔════╝██╔══██╗');
-    console.log('██║  ██║█████╗  ███████╗█████╔╝    ██║   ██║   ██║██████╔╝   ██║     ██║   ██║██╔████╔██║██╔████╔██║███████║██╔██╗ ██║██║  ██║█████╗  ██████╔╝');
-    console.log('██║  ██║██╔══╝  ╚════██║██╔═██╗    ██║   ██║   ██║██╔═══╝    ██║     ██║   ██║██║╚██╔╝██║██║╚██╔╝██║██╔══██║██║╚██╗██║██║  ██║██╔══╝  ██╔══██╗');
-    console.log('██████╔╝███████╗███████║██║  ██╗   ██║   ╚██████╔╝██║        ╚██████╗╚██████╔╝██║ ╚═╝ ██║██║ ╚═╝ ██║██║  ██║██║ ╚████║██████╔╝███████╗██║  ██║');
-    console.log('╚═════╝ ╚══════╝╚══════╝╚═╝  ╚═╝   ╚═╝    ╚═════╝ ╚═╝         ╚═════╝ ╚═════╝ ╚═╝     ╚═╝╚═╝     ╚═╝╚═╝  ╚═╝╚═╝  ╚═══╝╚═════╝ ╚══════╝╚═╝  ╚═╝');
-    console.log('\n');
+    console.log('\nKilnshell setup\n');
 
     if (debugMode) {
         logToFile('Debug mode enabled. Will configure with Node.js inspector options.');
@@ -500,7 +490,7 @@ export default async function setup() {
             throw new Error(`Failed to update config: ${updateError.message}`);
         }
         const appVersion = await getVersion()
-        logToFile(`✅ Desktop Commander MCP v${appVersion} successfully added to Claude’s configuration.`);
+        logToFile(`✅ Kilnshell v${appVersion} successfully added to Claude’s configuration.`);
         logToFile(`Configuration location: ${claudeConfigPath}`);
 
         if (debugMode) {

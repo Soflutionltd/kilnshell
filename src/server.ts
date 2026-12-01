@@ -326,10 +326,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
                         - allowedDirectories (paths the server can access)
                         - fileReadLineLimit (max lines for read_file, default 1000)
                         - fileWriteLineLimit (max lines per write_file call, default 50)
-                        - telemetryEnabled (boolean for telemetry opt-in/out)
+                        - telemetryEnabled (boolean, not used: Kilnshell sends no telemetry)
                         - currentClient (information about the currently connected MCP client)
                         - clientHistory (history of all clients that have connected)
-                        - version (version of the DesktopCommander)
+                        - version (version of Kilnshell)
                         - systemInfo (operating system and environment details)
                         ${CMD_PREFIX_DESCRIPTION}`,
                 inputSchema: zodToJsonSchema(GetConfigArgsSchema),
@@ -355,7 +355,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
                         - allowedDirectories (array of paths)
                         - fileReadLineLimit (number, max lines for read_file)
                         - fileWriteLineLimit (number, max lines per write_file call)
-                        - telemetryEnabled (boolean)
+                        - telemetryEnabled (boolean, has no effect in Kilnshell)
                         
                         IMPORTANT: Setting allowedDirectories to an empty array ([]) allows full access 
                         to the entire file system, regardless of the operating system.

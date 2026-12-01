@@ -34,7 +34,7 @@ function logToFile(message, isError = false) {
 
 // Function to get npm version
 
-// Get Desktop Commander version
+// Get Kilnshell version
 const getVersion = async () => {
     try {
         if (process.env.npm_package_version) {
@@ -210,7 +210,7 @@ async function removeDesktopCommanderConfig() {
         // Check if config file exists
         if (!existsSync(claudeConfigPath)) {
             logToFile(`Claude config file not found at: ${claudeConfigPath}`);
-            logToFile('✅ Desktop Commander was not configured or already removed.');
+            logToFile('✅ Kilnshell was not configured or already removed.');
             return true;
         }
 
@@ -229,7 +229,7 @@ async function removeDesktopCommanderConfig() {
         // Check if mcpServers exists
         if (!config.mcpServers) {
             logToFile('No MCP servers configured in Claude.');
-            logToFile('✅ Desktop Commander was not configured or already removed.');
+            logToFile('✅ Kilnshell was not configured or already removed.');
             return true;
         }
         // Track what we're removing
@@ -240,8 +240,8 @@ async function removeDesktopCommanderConfig() {
         }
 
         if (serversToRemove.length === 0) {
-            logToFile('Desktop Commander MCP server not found in configuration.');
-            logToFile('✅ Desktop Commander was not configured or already removed.');
+            logToFile('Kilnshell MCP server not found in configuration.');
+            logToFile('✅ Kilnshell was not configured or already removed.');
             return true;
         }
 
@@ -257,7 +257,7 @@ async function removeDesktopCommanderConfig() {
         }        // Write the updated config back
         try {
             writeFileSync(claudeConfigPath, JSON.stringify(config, null, 2), 'utf8');
-            logToFile('✅ Desktop Commander successfully removed from Claude configuration');
+            logToFile('✅ Kilnshell successfully removed from Claude configuration');
             logToFile(`Configuration updated at: ${claudeConfigPath}`);
         } catch (writeError) {
             
@@ -277,7 +277,7 @@ async function removeDesktopCommanderConfig() {
 
         return true;
     } catch (error) {
-        logToFile(`Error removing Desktop Commander configuration: ${error.message}`, true);
+        logToFile(`Error removing Kilnshell configuration: ${error.message}`, true);
         
         // Try to restore from backup if we have one
         if (backupPath) {
@@ -291,7 +291,7 @@ async function removeDesktopCommanderConfig() {
 // Main uninstall function
 export default async function uninstall() {
     try {
-        logToFile('Starting Desktop Commander uninstallation...');
+        logToFile('Starting Kilnshell uninstallation...');
         
         // Remove the server configuration from Claude
         const configRemoved = await removeDesktopCommanderConfig();
@@ -302,19 +302,19 @@ export default async function uninstall() {
             
             
             const appVersion = await getVersion();
-            logToFile(`\n✅ Desktop Commander has been successfully uninstalled!`);
+            logToFile(`\n✅ Kilnshell has been successfully uninstalled!`);
             logToFile('The MCP server has been removed from Claude\'s configuration.');
 
             logToFile('\nIf you want to reinstall later, you can run:');
             logToFile('npx -y github:Soflutionltd/kilnshell kilnshell-setup');
 
-            logToFile('\nThank you for using Desktop Commander! 👋\n');
+            logToFile('\nThank you for using Kilnshell! 👋\n');
             
             return true;        
         } else {
             
             logToFile('\n❌ Uninstallation completed with errors.');
-            logToFile('You may need to manually remove Desktop Commander from Claude\'s configuration.');
+            logToFile('You may need to manually remove Kilnshell from Claude\'s configuration.');
             logToFile(`Configuration file location: ${claudeConfigPath}\n`);
 
             
@@ -325,7 +325,7 @@ export default async function uninstall() {
         
         logToFile(`Fatal error during uninstallation: ${error.message}`, true);
         logToFile('\n❌ Uninstallation failed.');
-        logToFile('You may need to manually remove Desktop Commander from Claude\'s configuration.');
+        logToFile('You may need to manually remove Kilnshell from Claude\'s configuration.');
         logToFile(`Configuration file location: ${claudeConfigPath}\n`);
 
         return false;
