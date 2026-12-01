@@ -3,6 +3,7 @@ import { createConnection } from 'node:net';
 import { ServerResult } from '../types.js';
 import { WaitForArgsSchema } from '../tools/schemas.js';
 import { terminalManager } from '../terminal-manager.js';
+import { validatePath } from '../tools/filesystem.js';
 
 function portOpen(port: number, host: string): Promise<boolean> {
     return new Promise((resolve) => {
@@ -40,7 +41,7 @@ export async function handleWaitFor(args: unknown): Promise<ServerResult> {
     const check = async (): Promise<boolean> => {
         let ok: boolean;
         if (port !== undefined) ok = await portOpen(port, host);
-        else if (path) ok = existsSync(path);
+        else if (path) ok = existsSync(await validatePath(path));
         else if (url) ok = await urlAnswers(url);
         else return !terminalManager.getSession(pid!);
         return gone ? !ok : ok;
@@ -48,7 +49,14 @@ export async function handleWaitFor(args: unknown): Promise<ServerResult> {
     const start = Date.now();
     const limit = Math.min(Math.max(timeout_ms, 100), 600000);
     while (true) {
-        if (await check()) {
+        let met: boolean;
+        try {
+            met = await check();
+        } catch (error) {
+            // A path outside the allowed folders: refused like any other file tool does
+            return { content: [{ type: 'text', text: `wait_for: ${error instanceof Error ? error.message : String(error)}` }], isError: true };
+        }
+        if (met) {
             return { content: [{ type: 'text', text: `${what}: ${gone ? 'gone' : 'ready'} after ${Date.now() - start} ms` }] };
         }
         if (Date.now() - start >= limit) {
