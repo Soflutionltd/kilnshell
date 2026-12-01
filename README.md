@@ -34,7 +34,7 @@ In the author's benchmark on one Mac, tool calls took 11 to 122 times less time 
 - **It is not a sandbox.** The allowed folders and the blocked commands reduce accidents. They do not stop an agent that has been misled, for example by instructions hidden in a file or a web page it read. To contain an agent, run Kilnshell in a container, a virtual machine or a separate user account. Details in [what the guardrails do, and do not do](#what-the-guardrails-do-and-do-not-do) and in [SECURITY.md](SECURITY.md).
 - **License and origin.** MIT. Kilnshell is a fork of Desktop Commander by Eduard Ruzga and the Desktop Commander contributors, also MIT. It is an independent project, not affiliated with or endorsed by them ([Credits and license](#credits-and-license)).
 - **It updates itself.** Every 6 hours the launcher asks npm for a newer `kilnshell`, installs it with `npm install` and switches to it, without asking. You can turn this off ([Automatic updates](#automatic-updates)).
-- **Versions up to 1.0.5 sent usage data from two scripts.** The server never did, but in 1.0.5 and earlier `kilnshell-setup` (`kilnshell setup`) and `kilnshell-remove` (`kilnshell remove`) posted events to Desktop Commander's telemetry server. That code was removed after 1.0.5: later versions send nothing. If `npm view kilnshell version` still answers 1.0.5, do not run those two scripts; no install method below uses them ([Your data](#your-data)).
+- **Versions up to 1.0.5 sent usage data from two scripts.** The server never did, but in 1.0.5 and earlier `kilnshell-setup` (`kilnshell setup`) and `kilnshell-remove` (`kilnshell remove`) posted events to Desktop Commander's telemetry server. That code is removed in 1.0.6: it and later versions send nothing. No install method below uses those two scripts ([Your data](#your-data)).
 - **It shares its config folder with Desktop Commander.** Both use `~/.claude-server-commander`. If you run both, they read and write the same settings and logs.
 - **One maintainer, a young project, no outside audit.** The first release is dated 2026-10-26. No security audit by a third party has been published, and the benchmark has not been reproduced by anyone else.
 
@@ -105,12 +105,15 @@ A server started directly with `node dist/index.js` never installs anything. It 
 
 None of the install methods above runs these scripts. If you ran one of them with 1.0.5 or earlier, those events were sent.
 
+**What `kilnshell-setup` changes, in every version.** It adds a `kilnshell` entry to the config of the Claude desktop app, removes a `desktopCommander` entry when there is one (and says so since 1.0.6), then quits the Claude app and reopens it (macOS; on Windows it quits it and asks you to reopen it). On Linux, versions up to 1.0.5 stopped every process whose command line contains "claude", Claude Code sessions included; since 1.0.6 only a process named `claude-desktop` is stopped.
+
 **Network calls the server makes on its own:** the update check and the update install described in [Automatic updates](#automatic-updates). Nothing else.
 
 **Network calls made because a tool was asked to:**
 
 - `read_file` with `isUrl: true` fetches that URL;
 - `wait_for` with `url` or `port` connects to that address;
+- Installing the package downloads a browser: the `puppeteer` dependency (through `md-to-pdf`) fetches Chrome for Testing from Google's servers into `~/.cache/puppeteer` when npm installs it, so at the first start and at each automatic update that changes it. `PUPPETEER_SKIP_DOWNLOAD=1` in the environment of the MCP entry prevents it.
 - `write_pdf` needs Chrome. If no Chrome is found on the machine, the first `write_pdf` downloads Chrome (about 150 MB) from Google's servers through `@puppeteer/browsers` into `~/.claude-server-commander/puppeteer-cache`;
 - commands that the agent runs can reach the network like any program you start in a terminal.
 
@@ -141,6 +144,7 @@ These files are plain text and are not encrypted. Anything that can read your ho
    rm -rf ~/.soflution/mcp/kilnshell            # versions installed by the updater
    rm -rf ~/.claude-server-commander-logs       # edit_block logs
    rm -rf ~/.claude-server-commander            # settings, tool call logs, history, downloaded Chrome
+   rm -rf ~/.cache/puppeteer                    # Chrome downloaded when the package was installed (shared with other tools that use puppeteer)
    ```
 
    Skip the last two lines if you also use Desktop Commander: it stores its settings and logs in the same folders.

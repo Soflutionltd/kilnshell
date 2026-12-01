@@ -22,7 +22,7 @@ The plugin starts one local MCP server over stdio: the `kilnshell` npm package, 
 
 - The server sends no telemetry, analytics or usage tracking.
 - Every 6 hours it asks `registry.npmjs.org` for the latest version number and installs a newer version with `npm install`. `SOFLUTION_AUTO_UPDATE=0` turns that off.
-- The `kilnshell-setup` and `kilnshell-remove` scripts, which the plugin does not run, still send usage events to Desktop Commander's servers. See the [repository README](https://github.com/Soflutionltd/kilnshell#your-data).
+- The `kilnshell-setup` and `kilnshell-remove` scripts, which the plugin does not run, send nothing either since 1.0.6. In 1.0.5 and earlier they sent usage events to Desktop Commander's servers. See the [repository README](https://github.com/Soflutionltd/kilnshell#your-data).
 - No remote feature flags unless you set `KILNSHELL_FLAG_URL` to a file you host yourself.
 - Commands you ask it to run can reach the network like any program in your terminal.
 - Writing a PDF needs Chrome: if no Chrome is installed, the first `write_pdf` downloads Chrome for Testing from Google's servers through `@puppeteer/browsers`, once.

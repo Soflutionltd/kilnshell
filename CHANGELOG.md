@@ -4,13 +4,14 @@ What changed for people who use Kilnshell, most recent first. Dates are those of
 
 Versions 1.0.0 to 1.0.4 were distributed as a `.mcpb` file on GitHub releases and installed from the Git repository (`npx -y github:Soflutionltd/kilnshell`). They were never published to npm. The first version on npm is 1.0.5.
 
-## Unreleased
+## 1.0.6 (2026-12-01)
 
-Privacy and security fixes. Versions up to 1.0.5 are affected by each point below.
+Privacy and security fixes. Versions up to 1.0.5 are affected by each point below. Update.
 
 - **The setup and remove scripts no longer send anything.** In every version up to 1.0.5, `kilnshell-setup` (`kilnshell setup`, `npm run setup`) posted a usage event at each step to `telemetry.desktopcommander.app`, a server of the Desktop Commander project, with no way to turn it off: a random identifier, the operating system, the Node and npm versions, the shell, the step reached, error messages and, in one event, the path of Claude's config folder, which contains the user name. `kilnshell-remove` (`kilnshell remove`, `npm run remove`) sent the same kind of events when the config file said `"telemetryEnabled": true`, the value Kilnshell wrote by default. The server itself sent nothing. If you ran one of these scripts with 1.0.5 or earlier, those events were sent.
 - **The telemetry code is gone from the package**, not only switched off: the sending code, both addresses and the bundled `@desktop-commander/telemetry-contract` dependency are removed. A test fails if a published file names a measurement service again.
 - New config files no longer contain `"telemetryEnabled": true`, and `kilnshell-setup` no longer writes a client identifier. An existing `telemetryEnabled` value is left as it is and has no effect in Kilnshell.
+- **`kilnshell-setup` on Linux stopped every process whose command line contains "claude"** (`pkill -f`), Claude Code sessions included, to restart the desktop app. It now stops only a process named `claude-desktop`. On every system the script says when it removes a `desktopCommander` entry from Claude's config.
 - **`give_feedback_to_desktop_commander` is removed.** It was hidden from the tool list but still answered when called by name, and opened Desktop Commander's feedback form in the browser with usage figures and the client identifier in the address.
 - **`wait_for` with `path` respects `allowedDirectories`.** It used to report whether any file on the machine exists.
 - **Flags cached by Desktop Commander are no longer read.** Without `KILNSHELL_FLAG_URL` (or `DC_FLAG_URL`), Kilnshell downloaded no feature flags but still loaded `~/.claude-server-commander/feature-flags.json` at start-up, a file Desktop Commander fills from its own server when it runs on the same machine.
@@ -18,6 +19,7 @@ Privacy and security fixes. Versions up to 1.0.5 are affected by each point belo
 - The settings panel, the `get_config` and `set_config_value` descriptions and the setup and remove scripts say "Kilnshell", and describe `telemetryEnabled` as unused. The setup script no longer points to the calendar and the Discord server of Desktop Commander's author.
 - The `.mcpb` manifest requires Node.js 22.12 or later, like the npm package (it said 18).
 - Repository only: `.mcp.json`, which proposed the Desktop Commander server to anyone opening the repository in Claude Code or Cursor, and the Cursor marketplace file of Desktop Commander are removed.
+- **Dependencies** updated without a major version, which closes the advisories on the MCP SDK, hono, cross-spawn, body-parser, lodash and others. Three remain in the installed package and need a major version: zod 3 (GHSA-mrhx-c7xc-m3w5, memory exhaustion on crafted input), glob and minimatch.
 
 ## 1.0.5 (2026-10-28, published to npm on 2026-11-14)
 

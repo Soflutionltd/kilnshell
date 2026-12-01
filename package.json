@@ -1,6 +1,6 @@
 {
   "name": "kilnshell",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Local MCP server that gives an AI agent a shell, files, search, processes, PDF, Excel and Word on your machine. A fork of Desktop Commander whose server sends no telemetry.",
   "license": "MIT",
   "author": "Soflution",

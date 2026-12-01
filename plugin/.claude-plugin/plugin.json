@@ -2,7 +2,7 @@
   "name": "kilnshell",
   "displayName": "Kilnshell",
   "description": "Local MCP server for Claude: shell, files, search, processes, PDF, Excel and Word.",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "author": {
     "name": "Soflution",
     "email": "contact@soflution.com",
