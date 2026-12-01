@@ -139,6 +139,10 @@ class FeatureFlagManager {
    * Load flags from local cache
    */
   private async loadFromCache(): Promise<void> {
+    // With no flag address Kilnshell has downloaded nothing: a cache file found
+    // here was written by another server that shares this folder (Desktop
+    // Commander), and its flags are not applied.
+    if (!this.flagUrl) return;
     try {
       if (!existsSync(this.cachePath)) {
         logger.debug('No feature flag cache found');
