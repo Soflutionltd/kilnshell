@@ -42,6 +42,12 @@ checks.push(function localSettingsAreNotTracked() {
   assert(read('.gitignore').split('\n').includes('.claude/settings.local.json'), '.gitignore should list .claude/settings.local.json');
 });
 
+// One Node.js requirement, the one npm enforces.
+checks.push(function manifestRequiresTheSameNodeAsThePackage() {
+  assert.strictEqual(readJson('.mcp/manifest.json').compatibility.runtimes.node, readJson('package.json').engines.node,
+    '.mcp/manifest.json and package.json state different Node.js requirements');
+});
+
 function run() {
   const failures = [];
   for (const check of checks) {
