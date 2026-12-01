@@ -221,10 +221,9 @@ const knownEventPaths = async (): Promise<string[]> => {
 };
 
 /**
- * Build the standard event properties used by the telemetry proxy.
- * Extracted from captureBase so both paths get identical data.
+ * Builds the properties an event would carry, with paths and errors redacted.
+ * Nothing sends them: only the redaction tests call this.
  */
-/** Builds the telemetry payload properties for an event, with paths and errors sanitized. */
 export const buildEventProperties = async (properties?: any) => {
     if (uniqueUserId === 'unknown') {
         uniqueUserId = await configManager.getOrCreateClientId();
