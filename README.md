@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>A local MCP server that gives an AI agent a shell, the file system, code search and process control on your own machine.</strong><br>
-  A fork of Desktop Commander 0.3.1 with the server's telemetry switched off and less overhead per tool call.
+  A fork of Desktop Commander 0.3.1 with its telemetry removed and less overhead per tool call.
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@
 
 ---
 
-Kilnshell exposes 26 tools over MCP (stdio): run commands and long-running processes, read, write and edit files, search with ripgrep, and read or write PDF, Excel and Word files. It is the code of [Desktop Commander](https://github.com/wonderwhy-er/DesktopCommanderMCP) 0.3.1 with three kinds of changes: the server no longer sends usage data or adds promotional text to tool results, each tool call does less work, and four additions cut the number of round trips an agent needs (`batch`, `wait_for`, and two wait options).
+Kilnshell exposes 26 tools over MCP (stdio): run commands and long-running processes, read, write and edit files, search with ripgrep, and read or write PDF, Excel and Word files. It is the code of [Desktop Commander](https://github.com/wonderwhy-er/DesktopCommanderMCP) 0.3.1 with three kinds of changes: it no longer sends usage data or adds promotional text to tool results, each tool call does less work, and four additions cut the number of round trips an agent needs (`batch`, `wait_for`, and two wait options).
 
 In the author's benchmark on one Mac, tool calls took 11 to 122 times less time than with Desktop Commander 0.3.1. The table, the method, its limits and the command to run it yourself are in [Benchmark](#benchmark).
 
@@ -34,7 +34,7 @@ In the author's benchmark on one Mac, tool calls took 11 to 122 times less time 
 - **It is not a sandbox.** The allowed folders and the blocked commands reduce accidents. They do not stop an agent that has been misled, for example by instructions hidden in a file or a web page it read. To contain an agent, run Kilnshell in a container, a virtual machine or a separate user account. Details in [what the guardrails do, and do not do](#what-the-guardrails-do-and-do-not-do) and in [SECURITY.md](SECURITY.md).
 - **License and origin.** MIT. Kilnshell is a fork of Desktop Commander by Eduard Ruzga and the Desktop Commander contributors, also MIT. It is an independent project, not affiliated with or endorsed by them ([Credits and license](#credits-and-license)).
 - **It updates itself.** Every 6 hours the launcher asks npm for a newer `kilnshell`, installs it with `npm install` and switches to it, without asking. You can turn this off ([Automatic updates](#automatic-updates)).
-- **The setup and remove scripts still send usage data to Desktop Commander's servers.** The server does not, but `kilnshell-setup` (`kilnshell setup`) always does, and `kilnshell-remove` (`kilnshell remove`) does when the config file says `"telemetryEnabled": true`, which is the value Kilnshell writes by default. No install method below uses them. Avoid them until this is fixed ([Your data](#your-data)).
+- **Versions up to 1.0.5 sent usage data from two scripts.** The server never did, but in 1.0.5 and earlier `kilnshell-setup` (`kilnshell setup`) and `kilnshell-remove` (`kilnshell remove`) posted events to Desktop Commander's telemetry server. That code was removed after 1.0.5: later versions send nothing. If `npm view kilnshell version` still answers 1.0.5, do not run those two scripts; no install method below uses them ([Your data](#your-data)).
 - **It shares its config folder with Desktop Commander.** Both use `~/.claude-server-commander`. If you run both, they read and write the same settings and logs.
 - **One maintainer, a young project, no outside audit.** The first release is dated 2026-10-26. No security audit by a third party has been published, and the benchmark has not been reproduced by anyone else.
 
@@ -96,14 +96,14 @@ A server started directly with `node dist/index.js` never installs anything. It 
 
 ## Your data
 
-**The server sends no usage data.** The telemetry code of Desktop Commander is still in the source, but the function that gates every send (`isTelemetryDisabledByEnv` in `src/utils/capture.ts`) always answers "disabled", whatever the config file or the environment says. The `telemetryEnabled` setting has no effect on the server.
+**Kilnshell sends no usage data**, from the server, the launcher or the setup and remove scripts. The code that sent Desktop Commander's telemetry is no longer in the package: no address of a measurement service is left in the published files, and a test (`test/test-no-measurement-endpoints.js`) fails if one comes back. The calls that used to record an event are still in the source and reach a function that does nothing. The `telemetryEnabled` setting has no effect in Kilnshell; Desktop Commander, which reads the same config file, still obeys it.
 
-**The setup and remove scripts are the exception.** They were inherited from Desktop Commander and their telemetry was not removed:
+**Versions up to 1.0.5 were different.** Their server sent nothing either, but two scripts inherited from Desktop Commander still did:
 
-- `kilnshell-setup` (also `kilnshell setup` and `npm run setup`) sends events to `telemetry.desktopcommander.app`, a server run by the Desktop Commander project, with no way to turn it off. Each event carries a random identifier, your operating system, your Node and npm versions, your shell, the Kilnshell version and the step reached. Error events carry the error message. One event, sent when the Claude config folder has to be created, contains that folder's path, which includes your user name. The script also writes `"telemetryEnabled": true` into a new Kilnshell config file.
-- `kilnshell-remove` (also `kilnshell remove` and `npm run remove`) sends the same kind of events when the config file contains `"telemetryEnabled": true`.
+- `kilnshell-setup` (also `kilnshell setup` and `npm run setup`) sent events to `telemetry.desktopcommander.app`, a server run by the Desktop Commander project, with no way to turn it off. Each event carried a random identifier, your operating system, your Node and npm versions, your shell, the Kilnshell version and the step reached. Error events carried the error message. One event, sent when the Claude config folder had to be created, contained that folder's path, which includes your user name. The script also wrote `"telemetryEnabled": true` into a new Kilnshell config file.
+- `kilnshell-remove` (also `kilnshell remove` and `npm run remove`) sent the same kind of events when the config file contained `"telemetryEnabled": true`.
 
-None of the install methods above runs these scripts.
+None of the install methods above runs these scripts. If you ran one of them with 1.0.5 or earlier, those events were sent.
 
 **Network calls the server makes on its own:** the update check and the update install described in [Automatic updates](#automatic-updates). Nothing else.
 
@@ -165,7 +165,8 @@ Kilnshell runs commands with your environment variables, as your login shell set
 ## Known limits
 
 - The guardrails above are not a security boundary.
-- `kilnshell-setup` and `kilnshell-remove` still send usage data to Desktop Commander's servers ([Your data](#your-data)).
+- In 1.0.5 and earlier, `kilnshell-setup` and `kilnshell-remove` sent usage data to Desktop Commander's servers ([Your data](#your-data)).
+- The code of Desktop Commander's `remote` mode is still in the package, with its `@supabase/supabase-js` dependency and the address of that project's cloud service. No Kilnshell command runs it.
 - Automatic updates install new code without review, and the launcher does not verify a signature ([Automatic updates](#automatic-updates)).
 - Tool call logs keep full arguments in plain text, and the renamed copies of `claude_tool_call.log` are never deleted.
 - The benchmark was run by the author on one Mac, against Desktop Commander 0.3.1 only. It has not been run against later Desktop Commander versions or against other servers, and nobody else has reproduced it.
@@ -173,7 +174,7 @@ Kilnshell runs commands with your environment variables, as your login shell set
 - Because the login environment is read once at start-up, commands see a change to your shell profile only after the server restarts (or with `DESKTOP_COMMANDER_LOGIN_ENV_CACHE=0`).
 - Windows is not tested by this project.
 - The `remote` mode of Desktop Commander is not available.
-- Names inherited from Desktop Commander remain: the config folder, the `DESKTOP_COMMANDER_LOGIN_ENV_CACHE` variable, and labels in the settings panel that still say "Desktop Commander".
+- Names inherited from Desktop Commander remain: the config folder, the `DESKTOP_COMMANDER_LOGIN_ENV_CACHE` variable, and some messages that still say "Desktop Commander".
 
 ## Benchmark
 
@@ -222,14 +223,14 @@ Kilnshell started as a copy of Desktop Commander 0.3.1, profiled call by call.
 
 | Desktop Commander 0.3.1 behaviour | Kilnshell |
 |---|---|
-| Usage telemetry sent by the server | Switched off in code. The server sends nothing. The setup and remove scripts still send it ([Your data](#your-data)) |
-| Feature flags downloaded periodically from desktopcommander.app | No download by default. `KILNSHELL_FLAG_URL` (or `DC_FLAG_URL`) points to a flags file you host yourself |
-| `[SYSTEM INSTRUCTION]` text appended to tool results, asking the model to request feedback or promote a Docker setup | Switched off. [Your data](#your-data) lists the text Kilnshell does add |
-| Welcome page opened in the browser on first run | Not opened |
-| `give_feedback_to_desktop_commander` tool | Hidden from the tool list |
+| Usage telemetry sent by the server and by the setup and remove scripts | Removed. Nothing is sent. Up to 1.0.5 the two scripts still sent it ([Your data](#your-data)) |
+| Feature flags downloaded periodically from desktopcommander.app | No download by default. `KILNSHELL_FLAG_URL` (or `DC_FLAG_URL`) points to a flags file you host yourself. Without it, the flags Desktop Commander caches in the shared config folder are not read |
+| `[SYSTEM INSTRUCTION]` text appended to tool results, asking the model to request feedback or promote a Docker setup | Never added: the Docker text is removed, the feedback request is switched off. [Your data](#your-data) lists the text Kilnshell does add |
+| Welcome page opened in the browser on first run | Removed |
+| `give_feedback_to_desktop_commander` tool | Removed. Up to 1.0.5 it was hidden from the tool list but still answered when called by name |
 | `remote` mode (relies on the Desktop Commander cloud service) | Not available: `kilnshell remote` prints a message and exits |
 
-The code behind these features is still in the source tree, unused, along with its dependencies (`@supabase/supabase-js` for the remote mode, `vendor/telemetry-contract` for telemetry types). That is why they appear in the package's dependency list.
+Two of these are still in the source tree, unused: the code of the `remote` mode, which is why `@supabase/supabase-js` appears in the package's dependency list, and the logic that decided when to ask for feedback.
 
 Everything else is the same code: the same tools, the same arguments, the same config file (`~/.claude-server-commander/config.json`). The new tools and options are additions only.
 
@@ -255,7 +256,7 @@ Settings in `~/.claude-server-commander/config.json`, also readable with `get_co
 | `defaultShell` | your `$SHELL` (PowerShell on Windows) | Shell used to run commands |
 | `fileReadLineLimit` | `1000` | Lines returned by a read when no length is given |
 | `fileWriteLineLimit` | `50` | No effect |
-| `telemetryEnabled` | `true` | No effect on the server. Read by `kilnshell-remove` ([Your data](#your-data)) |
+| `telemetryEnabled` | not set | No effect in Kilnshell. Desktop Commander reads it in the same file ([Your data](#your-data)) |
 
 Environment variables:
 

@@ -45,9 +45,10 @@ These are in scope, among others:
 
 ## Known open points
 
-- The `kilnshell-setup` and `kilnshell-remove` scripts, inherited from Desktop Commander, still send usage events to `telemetry.desktopcommander.app`. The server does not. See "Your data" in the [README](README.md#your-data).
+- In versions up to 1.0.5, the `kilnshell-setup` and `kilnshell-remove` scripts, inherited from Desktop Commander, sent usage events to `telemetry.desktopcommander.app`. That code is removed in later versions, which send no usage data. See "Your data" in the [README](README.md#your-data).
+- The code of Desktop Commander's `remote` mode is still in the package, unused, with the address of that project's cloud service. `kilnshell remote` refuses to start it; `node dist/remote-device/device.js`, run by hand, would.
 - Tool calls are logged with their full arguments, in plain text, in `~/.claude-server-commander/`. A secret passed in a command or a file write is stored there.
-- `wait_for` with `path` reports whether a file exists without checking `allowedDirectories`.
+- In versions up to 1.0.5, `wait_for` with `path` reported whether a file exists without checking `allowedDirectories`, and `give_feedback_to_desktop_commander`, hidden from the tool list, still opened Desktop Commander's feedback form when called by name. Both are fixed in later versions.
 
 ## Automatic updates and the supply chain
 
