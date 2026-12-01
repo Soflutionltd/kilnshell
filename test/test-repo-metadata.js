@@ -48,6 +48,17 @@ checks.push(function manifestRequiresTheSameNodeAsThePackage() {
     '.mcp/manifest.json and package.json state different Node.js requirements');
 });
 
+// Every file an npm script runs with node exists (dist/ aside: the build makes it).
+checks.push(function npmScriptsRunFilesThatExist() {
+  const missing = [];
+  for (const [name, command] of Object.entries(readJson('package.json').scripts)) {
+    for (const [, file] of command.matchAll(/\bnode\s+(?:--[\w=-]+\s+)*([\w./-]+\.(?:c|m)?js)\b/g)) {
+      if (!file.startsWith('dist/') && !fs.existsSync(path.join(ROOT, file))) missing.push(`${name}: ${file}`);
+    }
+  }
+  assert.deepStrictEqual(missing, [], 'npm scripts run files that do not exist');
+});
+
 function run() {
   const failures = [];
   for (const check of checks) {
