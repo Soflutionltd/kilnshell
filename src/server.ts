@@ -82,7 +82,6 @@ import { getConfig, setConfigValue } from './tools/config.js';
 import { getUsageStats } from './tools/usage.js';
 import { trackToolCall } from './utils/trackTools.js';
 import { usageTracker } from './utils/usageTracker.js';
-import { processDockerPrompt } from './utils/dockerPrompt.js';
 import { toolHistory } from './utils/toolHistory.js';
 import { skipWelcomePageOnboarding } from './utils/welcome-onboarding.js';
 
@@ -1530,9 +1529,6 @@ async function handleCallToolRequest(request: CallToolRequest): Promise<ServerRe
                 // Mark that we've prompted (to prevent spam)
                 await usageTracker.markFeedbackPrompted();
             }
-
-            // Check if should prompt about Docker environment
-            result = await processDockerPrompt(result, name);
         }
 
         // If the caller sent parameters this tool does not support, Zod silently
