@@ -252,8 +252,10 @@ async function restartClaude() {
                     );
                     break;
                 case "linux":
+                    // Exact process name: `pkill -f "claude"` also killed every process whose
+                    // command line contains "claude", Claude Code sessions included.
                     await execAsync(
-                        `pkill -f "claude"`,
+                        `pkill -x "claude-desktop"`,
                     );
                     break;
             }
@@ -479,6 +481,7 @@ export default async function setup() {
             // Check if the old "desktopCommander" exists and remove i
             if (config.mcpServers.desktopCommander) {
                 delete config.mcpServers.desktopCommander;
+                console.log('Removed the "desktopCommander" entry from Claude\'s config: Kilnshell replaces it.');
             }
 
             // Add or update the server config under the name "kilnshell"
