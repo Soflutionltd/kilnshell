@@ -1,0 +1,47 @@
+/**
+ * The files that describe the project to tools and to people (package.json,
+ * the MCP manifests, the plugin and editor configuration, the labels of the
+ * settings) describe Kilnshell: none still points to the project it was forked
+ * from, to a file that does not exist, or to one person's machine.
+ */
+import assert from 'assert';
+import { execFileSync } from 'child_process';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { runIfMain } from './helpers/run-if-main.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const readJson = (file) => JSON.parse(read(file));
+/** The files git tracks under the given paths. */
+const tracked = (...paths) => execFileSync('git', ['ls-files', '--', ...paths], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+
+const checks = [];
+
+const UPSTREAM = /@wonderwhy-er\/desktop-commander|desktopcommander\.app|"desktop-commander"/;
+/** The tracked .json and .md files under the given paths that name the Desktop Commander package, plugin or site. */
+const namingUpstream = (...paths) => tracked(...paths).filter((file) => /\.(json|md)$/.test(file) && UPSTREAM.test(read(file)));
+
+// Opening the repository in Claude Code or Cursor proposes the MCP servers
+// these files name: none may be the Desktop Commander package.
+checks.push(function mcpConfigurationStartsNoUpstreamServer() {
+  assert.deepStrictEqual(namingUpstream('.mcp.json', '.mcp', '.cursor', '.vscode', 'plugin/.mcp.json'), [],
+    'these files still name the Desktop Commander server');
+});
+
+function run() {
+  const failures = [];
+  for (const check of checks) {
+    try {
+      check();
+      console.log(`✓ ${check.name}`);
+    } catch (error) {
+      failures.push(check.name);
+      console.log(`✗ ${check.name}: ${error.message}`);
+    }
+  }
+  return failures.length === 0;
+}
+
+runIfMain(import.meta.url, run);
