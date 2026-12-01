@@ -185,16 +185,6 @@ export const InteractWithProcessArgsSchema = z.object({
 // Usage stats schema
 export const GetUsageStatsArgsSchema = z.object({});
 
-// Feedback tool schema - no pre-filled parameters, all user input
-export const GiveFeedbackArgsSchema = z.object({
-  // No parameters needed - form will be filled manually by user
-  // Only auto-filled hidden fields remain:
-  // - tool_call_count (auto)
-  // - days_using (auto) 
-  // - platform (auto)
-  // - client_id (auto)
-});
-
 /** A whole number (at least `min`, if given), rejected with a message that says so */
 function wholeNumber(name: string, min?: number) {
   const message = `${name} must be a whole number${min === undefined ? '' : ` of at least ${min}`}`;
@@ -296,6 +286,5 @@ export const toolArgSchemas: Record<string, z.ZodTypeAny> = {
   kill_process: KillProcessArgsSchema,
   get_usage_stats: GetUsageStatsArgsSchema,
   get_recent_tool_calls: GetRecentToolCallsArgsSchema,
-  give_feedback_to_desktop_commander: GiveFeedbackArgsSchema,
   track_ui_event: TrackUiEventArgsSchema,
 };

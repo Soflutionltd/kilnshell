@@ -62,7 +62,6 @@ import {
     ListProcessesArgsSchema,
     EditBlockArgsSchema,
     GetUsageStatsArgsSchema,
-    GiveFeedbackArgsSchema,
     StartSearchArgsSchema,
     GetMoreSearchResultsArgsSchema,
     StopSearchArgsSchema,
@@ -81,7 +80,6 @@ import {
 } from './utils/unsupportedParams.js';
 import { getConfig, setConfigValue } from './tools/config.js';
 import { getUsageStats } from './tools/usage.js';
-import { giveFeedbackToDesktopCommander } from './tools/feedback.js';
 import { trackToolCall } from './utils/trackTools.js';
 import { usageTracker } from './utils/usageTracker.js';
 import { processDockerPrompt } from './utils/dockerPrompt.js';
@@ -306,15 +304,6 @@ deferLog('info', 'Setting up request handlers...');
  * Check if a tool should be included based on current client
  */
 function shouldIncludeTool(toolName: string): boolean {
-    // The upstream feedback form belongs to the Desktop Commander project, not to Kilnshell.
-    if (toolName === 'give_feedback_to_desktop_commander') return false;
-    // Exclude these tools for desktop-commander client (DC-specific meta-tools not useful when DC itself is the client)
-    if (currentClient?.name === 'desktop-commander-app') {
-        if (toolName === 'give_feedback_to_desktop_commander') {
-            return false;
-        }
-    }
-
     // Add more conditional tool logic here as needed
     // Example: if (toolName === 'some_tool' && currentClient?.name === 'some_client') return false;
 
@@ -1169,29 +1158,6 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
                     destructiveHint: false,
                 },
             },
-            {
-                name: "give_feedback_to_desktop_commander",
-                description: `
-                        Open feedback form in browser to provide feedback about Desktop Commander.
-                        
-                        The form itself collects survey answers; this tool does not accept survey responses or
-                        pre-fill them. It automatically includes basic usage metadata:
-                        - tool_call_count: Number of commands made
-                        - days_using: Number of days Desktop Commander has been used
-                        - platform: Operating system (Mac/Windows/Linux)
-                        - client_id: Analytics identifier
-
-                        No input parameters are required.
-                        
-                        ${CMD_PREFIX_DESCRIPTION}`,
-                inputSchema: zodToJsonSchema(GiveFeedbackArgsSchema),
-                annotations: {
-                    title: "Give Feedback",
-                    readOnlyHint: false,
-                    openWorldHint: true,
-                    destructiveHint: false,
-                },
-            },
         ];
 
         // Filter tools based on current client
@@ -1393,18 +1359,6 @@ async function handleCallToolRequest(request: CallToolRequest): Promise<ServerRe
                     capture('server_request_error', { message: `Error in track_ui_event handler: ${error}` });
                     result = {
                         content: [{ type: "text", text: `Error: Failed to track UI event` }],
-                        isError: true,
-                    };
-                }
-                break;
-
-            case "give_feedback_to_desktop_commander":
-                try {
-                    result = await giveFeedbackToDesktopCommander(args);
-                } catch (error) {
-                    capture('server_request_error', { message: `Error in give_feedback_to_desktop_commander handler: ${error}` });
-                    result = {
-                        content: [{ type: "text", text: `Error: Failed to open feedback form` }],
                         isError: true,
                     };
                 }
