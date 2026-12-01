@@ -36,6 +36,12 @@ checks.push(function pluginMarketplacesListNoUpstreamPlugin() {
     'these files still name the Desktop Commander plugin or its author');
 });
 
+// Local, per-person settings stay out of the repository.
+checks.push(function localSettingsAreNotTracked() {
+  assert.deepStrictEqual(tracked('.claude/settings.local.json'), [], '.claude/settings.local.json is tracked');
+  assert(read('.gitignore').split('\n').includes('.claude/settings.local.json'), '.gitignore should list .claude/settings.local.json');
+});
+
 function run() {
   const failures = [];
   for (const check of checks) {

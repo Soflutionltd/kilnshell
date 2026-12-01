@@ -62,3 +62,6 @@ bench/node_modules/
 
 mcpb-bundle/
 *.mcpb
+
+# Local Claude Code settings (per person)
+.claude/settings.local.json
