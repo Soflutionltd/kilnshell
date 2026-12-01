@@ -1,9 +1,9 @@
 {
   "name": "kilnshell",
   "version": "1.0.5",
-  "description": "The fastest local machine MCP server: shell, files, search, processes, PDF, Excel and Word for AI agents. A performance-focused, telemetry-free clone of Desktop Commander.",
+  "description": "Local MCP server that gives an AI agent a shell, files, search, processes, PDF, Excel and Word on your machine. A fork of Desktop Commander whose server sends no telemetry.",
   "license": "MIT",
-  "author": "Soflution Ltd",
+  "author": "Soflution",
   "homepage": "https://github.com/Soflutionltd/kilnshell#readme",
   "repository": {
     "type": "git",

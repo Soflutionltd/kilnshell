@@ -2,7 +2,7 @@
 
 # Kilnshell
 
-Kilnshell gives Claude your terminal and your files on your own machine: run commands and long-running processes, read, write and edit files precisely, search code and file contents with ripgrep, and work with PDF, Excel and Word documents. It is a performance-focused, telemetry-free fork of Desktop Commander, published by Soflution Ltd under the MIT license.
+Kilnshell gives Claude your terminal and your files on your own machine: run commands and long-running processes, read, write and edit files precisely, search code and file contents with ripgrep, and work with PDF, Excel and Word documents. It is a fork of Desktop Commander, published by Soflution under the MIT license. Claude Code already has its own shell and file tools: the plugin adds a second set.
 
 ## Install
 
@@ -20,7 +20,9 @@ The plugin starts one local MCP server over stdio: the `kilnshell` npm package, 
 
 ## What it sends and fetches
 
-- No telemetry, no analytics, no usage tracking: nothing about you or your files leaves your machine.
+- The server sends no telemetry, analytics or usage tracking.
+- Every 6 hours it asks `registry.npmjs.org` for the latest version number and installs a newer version with `npm install`. `SOFLUTION_AUTO_UPDATE=0` turns that off.
+- The `kilnshell-setup` and `kilnshell-remove` scripts, which the plugin does not run, still send usage events to Desktop Commander's servers. See the [repository README](https://github.com/Soflutionltd/kilnshell#your-data).
 - No remote feature flags unless you set `KILNSHELL_FLAG_URL` to a file you host yourself.
 - Commands you ask it to run can reach the network like any program in your terminal.
 - Writing a PDF needs Chrome: if no Chrome is installed, the first `write_pdf` downloads Chrome for Testing from Google's servers through `@puppeteer/browsers`, once.
@@ -28,8 +30,8 @@ The plugin starts one local MCP server over stdio: the `kilnshell` npm package, 
 
 ## Speed
 
-Commands start up to 100 times faster than Desktop Commander because the login shell environment is resolved once instead of for every command. See the benchmark in the [repository](https://github.com/Soflutionltd/kilnshell).
+Commands start faster than with Desktop Commander 0.3.1 because the login shell environment is resolved once instead of for every command. The author's benchmark, its method and its limits are in the [repository](https://github.com/Soflutionltd/kilnshell#benchmark).
 
 ## Safety
 
-Kilnshell can do anything your user account can do on this machine. Review commands before approving them, and use allowed directories and blocked commands (`set_config_value`) to restrict it.
+Kilnshell can do anything your user account can do on this machine. Allowed directories and blocked commands (`set_config_value`) reduce accidents, but they are not a sandbox: a command can reach files outside the allowed directories, and the agent can change these settings itself. See [SECURITY.md](https://github.com/Soflutionltd/kilnshell/blob/main/SECURITY.md).
