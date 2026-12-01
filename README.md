@@ -118,7 +118,7 @@ None of the install methods above runs these scripts.
 
 | Path | Content |
 |---|---|
-| `~/.claude-server-commander/config.json` | Settings, a random client identifier, and counters of tool calls (totals, per tool, first and last use) |
+| `~/.claude-server-commander/config.json` | Settings, counters of tool calls (totals, per tool, first and last use), and a random client identifier when one has been created |
 | `~/.claude-server-commander/claude_tool_call.log` | One line per tool call: time, tool name and the full arguments. This includes every command, and the content passed to `write_file` and `edit_block`. Renamed with a date when it reaches 10 MB; the renamed files are not deleted |
 | `~/.claude-server-commander/tool-history.jsonl` | The last 1,000 tool calls with their arguments and up to 4 KB of each result. Read by `get_recent_tool_calls` |
 | `~/.claude-server-commander/puppeteer-cache/` | Chrome, when it was downloaded for `write_pdf` |
