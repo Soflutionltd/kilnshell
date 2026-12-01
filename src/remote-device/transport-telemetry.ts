@@ -1,6 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { sanitizeTransportEvent } from '@desktop-commander/telemetry-contract/transport';
-import { captureTransport } from '../utils/capture.js';
 
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 const PROCESS_ID = randomUUID();
@@ -44,7 +42,6 @@ export function observeTransport(input: TransportObservation) {
             schema_version: 1,
             timestamp_utc,
         };
-        void captureTransport(input.stage, sanitizeTransportEvent(input.stage, event));
         return event;
     } catch {
         // Telemetry must never affect command handling.

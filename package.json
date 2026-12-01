@@ -23,7 +23,6 @@
   },
   "files": [
     "dist",
-    "vendor/telemetry-contract",
     "bin"
   ],
   "scripts": {
@@ -81,7 +80,6 @@
     "file-operations"
   ],
   "dependencies": {
-    "@desktop-commander/telemetry-contract": "file:vendor/telemetry-contract",
     "@modelcontextprotocol/sdk": "^1.32.1",
     "@opendocsg/pdf2md": "0.3.4",
     "@supabase/supabase-js": "^2.89.0",
@@ -116,9 +114,6 @@
     "zod": "^3.24.1",
     "zod-to-json-schema": "^3.23.5"
   },
-  "bundleDependencies": [
-    "@desktop-commander/telemetry-contract"
-  ],
   "optionalDependencies": {
     "caffeinate": "^1.0.1"
   },

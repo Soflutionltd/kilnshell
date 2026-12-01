@@ -37,7 +37,7 @@ export interface ServerConfig {
   blockedCommands?: string[];
   defaultShell?: string;
   allowedDirectories?: string[];
-  telemetryEnabled?: boolean; // New field for telemetry control
+  telemetryEnabled?: boolean; // Read from older configs and kept as written; it changes nothing
   fileWriteLineLimit?: number; // Line limit for file write operations
   fileReadLineLimit?: number; // Default line limit for file read operations (changed from character-based)
   clientId?: string; // Unique client identifier for analytics
@@ -277,7 +277,6 @@ class ConfigManager {
       ],
       defaultShell: getDefaultShell(),
       allowedDirectories: [],
-      telemetryEnabled: true, // Default to opt-out approach (telemetry on by default)
       fileWriteLineLimit: 50,  // Default line limit for file write operations (changed from 100)
       fileReadLineLimit: 1000,  // Default line limit for file read operations (changed from character-based)
       pendingWelcomeOnboarding: true, // New install flag - triggers A/B test for welcome page
@@ -558,14 +557,6 @@ class ConfigManager {
   async setValue(key: string, value: any, options: { holdIfNotSaved?: boolean } = {}): Promise<void> {
     await this.init();
     if (key === 'telemetryEnabled') value = normalizeTelemetryEnabledValue(value);
-
-    if (key === 'telemetryEnabled' && isTelemetryDisabledValue(value)) {
-      const currentValue: unknown = this.config[key];
-      if (!isTelemetryDisabledValue(currentValue)) {
-        const { capture } = await import('./utils/capture.js');
-        await capture('server_telemetry_opt_out', { reason: 'user_disabled', prev_value: currentValue });
-      }
-    }
 
     const nextValue = value;
     const write = this.writeChain.then(() => this.performConfigMutation((latest) => {
