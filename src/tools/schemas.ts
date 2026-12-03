@@ -29,6 +29,9 @@ export const StartProcessArgsSchema = z.object({
   timeout_ms: z.number(),
   shell: z.string().optional(),
   verbose_timing: z.boolean().optional(),
+  // Wait until the process exits (or timeout_ms) and return all its output in one call:
+  // output that looks like a prompt doesn't end the wait
+  wait_for_exit: z.boolean().optional(),
   // 'ui' marks widget-fired calls (e.g. open-in-folder/editor buttons);
   // excluded from tool-call telemetry (see isUiOriginCall in server.ts).
   origin: z.enum(['ui', 'llm']).optional(),
@@ -206,10 +209,10 @@ export const StartSearchArgsSchema = z.object({
   earlyTermination: z.boolean().optional(), // Stop search early when exact filename match is found (default: true for files, false for content)
   literalSearch: z.boolean().optional().default(false), // Force literal string matching (-F flag) instead of regex
   wait: z.boolean().optional(), // Wait for the search to finish (or timeout_ms) and return every result at once
+  includeCloud: z.boolean().optional(), // Also walk the macOS cloud folders below path (left out by default: see cloud-folders.ts)
   // 'ui' marks widget-fired calls (e.g. markdown link-target search);
   // excluded from tool-call telemetry (see isUiOriginCall in server.ts).
   origin: z.enum(['ui', 'llm']).optional(),
-  includeCloud: z.boolean().optional(), // Also walk the macOS cloud folders below path (left out by default: see cloud-folders.ts)
 });
 
 export const GetMoreSearchResultsArgsSchema = z.object({

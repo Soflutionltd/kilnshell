@@ -144,7 +144,11 @@ export class TerminalManager {
     }
   }
   
-  async executeCommand(command: string, timeoutMs: number = DEFAULT_COMMAND_TIMEOUT, shell?: string, collectTiming: boolean = false, maxWaitMs: number = MAX_PROCESS_WAIT_MS): Promise<ProcessStartResult> {
+  /**
+   * waitForExit: only the process's exit (or the time limit) ends the wait;
+   * output that looks like a prompt ("45% ", "$ ") doesn't.
+   */
+  async executeCommand(command: string, timeoutMs: number = DEFAULT_COMMAND_TIMEOUT, shell?: string, collectTiming: boolean = false, maxWaitMs: number = MAX_PROCESS_WAIT_MS, waitForExit: boolean = false): Promise<ProcessStartResult> {
     let config: ServerConfig = {};
     try {
       config = await configManager.getConfig();
@@ -354,7 +358,7 @@ export class TerminalManager {
         }
 
         // Immediate check for a prompt
-        if (waitingForInput()) {
+        if (!waitForExit && waitingForInput()) {
           exitReason = 'early_exit_quick_pattern';
 
           if (collectTiming && outputEvents.length > 0) {
@@ -398,7 +402,7 @@ export class TerminalManager {
 
       // Periodic comprehensive check every 100ms
       periodicCheck = setInterval(() => {
-        if (waitingForInput()) {
+        if (!waitForExit && waitingForInput()) {
           exitReason = 'early_exit_periodic_check';
           resolveOnce({
             pid: childProcess.pid!,

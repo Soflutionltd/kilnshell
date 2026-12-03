@@ -213,7 +213,8 @@ export async function startProcess(args: unknown, maxWaitMs: number = MAX_PROCES
     parsed.data.timeout_ms,
     shellUsed,
     parsed.data.verbose_timing || false,
-    maxWaitMs
+    maxWaitMs,
+    parsed.data.wait_for_exit === true
   );
 
   if (result.pid === -1) {

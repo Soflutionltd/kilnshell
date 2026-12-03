@@ -911,6 +911,21 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
                         Process finished execution
                         Process running (use read_process_output)
 
+                        ONE-SHOT COMMANDS (wait_for_exit parameter):
+                        For a command that runs and ends (build, test, git, grep...), set wait_for_exit: true
+                        with a timeout_ms long enough for it: the call returns all the output once the
+                        command exits, in one call. Output that looks like a prompt (a progress line ending
+                        in "45% ") then doesn't end the wait early. Leave it off for REPLs and interactive programs.
+
+                        FINDING FILES:
+                        To find files by name or content, prefer start_search: on macOS it leaves out the
+                        cloud folders (Google Drive, Dropbox, iCloud Drive...), where reading files can
+                        download them and stall a walk. Don't run find, du or ls -R over ~, ~/Library or /:
+                        they walk those folders too. For a name lookup across the whole disk on macOS,
+                        mdfind -name <name> (or mdfind -onlyin <folder> -name <name>) answers from the Spotlight
+                        index without walking, but misses files Spotlight doesn't index (hidden files,
+                        excluded folders): confirm with start_search before concluding a file doesn't exist.
+
                         PERFORMANCE DEBUGGING (verbose_timing parameter):
                         Set verbose_timing: true to get detailed timing information including:
                         - Exit reason (early_exit_quick_pattern, early_exit_periodic_check, process_exit, timeout)
