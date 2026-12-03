@@ -7,6 +7,7 @@ import { validatePath } from './tools/filesystem.js';
 import { capture } from './utils/capture.js';
 import { logger } from './utils/logger.js';
 import { getRipgrepPath } from './utils/ripgrep-resolver.js';
+import { cloudFoldersBelow, relativeToRoot, isSkippedFolder } from './utils/cloud-folders.js';
 import { isExcelFile } from './utils/files/index.js';
 import { exceljsPackage } from './utils/files/excel.js';
 import { pizzipPackage } from './utils/files/docx.js';
@@ -59,6 +60,7 @@ export interface SearchState {
   totalResults: number;      // Matches and context lines: the rows offsets count
   runtime: number;           // Until now, or until the session completed
   skippedLines: Array<{ file: string; count: number }>;  // Lines too long to process (MAX_OUTPUT_LINE_CHARS), by file
+  skippedCloudFolders: string[];  // Cloud folders below the root it didn't walk into (see cloudFoldersBelow)
 }
 
 export interface SearchSession {
@@ -105,6 +107,8 @@ export interface SearchSessionOptions {
   timeout?: number;
   earlyTermination?: boolean;  // Stop search early when exact filename match is found
   literalSearch?: boolean;     // Force literal string matching (-F flag) instead of regex
+  includeCloud?: boolean;      // Also walk the cloud folders below the root (see cloudFoldersBelow)
+  skipFolders?: string[];      // Set by startSearch: the folders it doesn't walk into
 }
 
 /**
@@ -270,6 +274,11 @@ const MAX_KEPT_ERROR_CHARS = 64 * 1024;
     // Validate path first
     const validPath = await validatePath(options.rootPath);
 
+    // Cloud folders below the root are left out unless asked for: walking them
+    // can download their files, and stall the search meanwhile
+    const skipFolders = options.includeCloud ? [] : await cloudFoldersBelow(validPath);
+    options = { ...options, skipFolders };
+
     // Build ripgrep arguments
     const args = this.buildRipgrepArgs({ ...options, rootPath: validPath });
     
@@ -356,7 +365,8 @@ const MAX_KEPT_ERROR_CHARS = 64 * 1024;
         options.ignoreCase !== false,
         sink,
         options.filePattern,  // Pass filePattern to filter Excel files too
-        options.includeHidden === true
+        options.includeHidden === true,
+        skipFolders
       ));
     }
 
@@ -371,7 +381,8 @@ const MAX_KEPT_ERROR_CHARS = 64 * 1024;
         options.ignoreCase !== false,
         sink,
         options.filePattern,
-        options.includeHidden === true
+        options.includeHidden === true,
+        skipFolders
       ));
     }
 
@@ -454,7 +465,8 @@ const MAX_KEPT_ERROR_CHARS = 64 * 1024;
       totalMatches: session.totalMatches,
       totalResults: session.totalMatches + session.totalContextLines,
       runtime: (session.endTime ?? Date.now()) - session.startTime,
-      skippedLines: this.skippedLinesOf(session)
+      skippedLines: this.skippedLinesOf(session),
+      skippedCloudFolders: session.options.skipFolders ?? []
     };
   }
 
@@ -610,14 +622,15 @@ const MAX_KEPT_ERROR_CHARS = 64 * 1024;
     ignoreCase: boolean,
     sink: SourceSink,
     filePattern?: string,
-    includeHidden = false
+    includeHidden = false,
+    skipFolders: readonly string[] = []
   ): Promise<void> {
     // Office file search always uses literal matching to prevent ReDoS.
     // Regex patterns are treated as literal strings — this is intentional.
     const searchTerm = ignoreCase ? pattern.toLowerCase() : pattern;
 
     // Find Excel files recursively
-    let excelFiles = await this.findExcelFiles(rootPath, sink, includeHidden);
+    let excelFiles = await this.findExcelFiles(rootPath, sink, includeHidden, skipFolders);
 
     // Filter by filePattern if provided
     if (filePattern) {
@@ -697,21 +710,22 @@ const MAX_KEPT_ERROR_CHARS = 64 * 1024;
   }
 
   /**
-   * Whether the Excel/DOCX search walks into a folder: never node_modules, and a
-   * hidden one (a name starting with '.') only with includeHidden, as ripgrep
-   * enters hidden folders only with --hidden.
+   * Whether the Excel/DOCX search walks into a folder: never node_modules nor
+   * a skipped folder (as ripgrep skips them), and a hidden one (a name starting
+   * with '.') only with includeHidden, as ripgrep enters hidden folders only
+   * with --hidden.
    */
-  private officeWalkEnters(name: string, includeHidden: boolean): boolean {
-    return name !== 'node_modules' && (includeHidden || !name.startsWith('.'));
+  private officeWalkEnters(name: string, fullPath: string, includeHidden: boolean, skipFolders: readonly string[]): boolean {
+    return name !== 'node_modules' && (includeHidden || !name.startsWith('.')) && !isSkippedFolder(fullPath, skipFolders);
   }
 
   /**
    * Find all Excel files in a directory recursively. Stops walking once the
    * search is stopped; a folder it can't list is reported to the sink.
    */
-  private async findExcelFiles(rootPath: string, sink: SourceSink, includeHidden = false): Promise<string[]> {
+  private async findExcelFiles(rootPath: string, sink: SourceSink, includeHidden = false, skipFolders: readonly string[] = []): Promise<string[]> {
     const excelFiles: string[] = [];
-    const enters = (name: string) => this.officeWalkEnters(name, includeHidden);
+    const enters = (name: string, fullPath: string) => this.officeWalkEnters(name, fullPath, includeHidden, skipFolders);
 
     async function walk(dir: string): Promise<void> {
       if (sink.isStopped()) return;
@@ -722,7 +736,7 @@ const MAX_KEPT_ERROR_CHARS = 64 * 1024;
           const fullPath = path.join(dir, entry.name);
 
           if (entry.isDirectory()) {
-            if (enters(entry.name)) {
+            if (enters(entry.name, fullPath)) {
               await walk(fullPath);
             }
           } else if (entry.isFile() && isExcelFile(entry.name)) {
@@ -811,13 +825,14 @@ const MAX_KEPT_ERROR_CHARS = 64 * 1024;
     ignoreCase: boolean,
     sink: SourceSink,
     filePattern?: string,
-    includeHidden = false
+    includeHidden = false,
+    skipFolders: readonly string[] = []
   ): Promise<void> {
     // Office file search always uses literal matching to prevent ReDoS.
     // Regex patterns are treated as literal strings — this is intentional.
     const searchTerm = ignoreCase ? pattern.toLowerCase() : pattern;
 
-    let docxFiles = await this.findDocxFiles(rootPath, sink, includeHidden);
+    let docxFiles = await this.findDocxFiles(rootPath, sink, includeHidden, skipFolders);
 
     if (filePattern) {
       docxFiles = this.filterOfficeFiles(docxFiles, filePattern, rootPath);
@@ -883,9 +898,9 @@ const MAX_KEPT_ERROR_CHARS = 64 * 1024;
    * Find all DOCX files in a directory recursively. Stops walking once the
    * search is stopped; a folder it can't list is reported to the sink.
    */
-  private async findDocxFiles(rootPath: string, sink: SourceSink, includeHidden = false): Promise<string[]> {
+  private async findDocxFiles(rootPath: string, sink: SourceSink, includeHidden = false, skipFolders: readonly string[] = []): Promise<string[]> {
     const docxFiles: string[] = [];
-    const enters = (name: string) => this.officeWalkEnters(name, includeHidden);
+    const enters = (name: string, fullPath: string) => this.officeWalkEnters(name, fullPath, includeHidden, skipFolders);
     const isDocx = (name: string) => name.toLowerCase().endsWith('.docx');
 
     async function walk(dir: string): Promise<void> {
@@ -895,7 +910,7 @@ const MAX_KEPT_ERROR_CHARS = 64 * 1024;
         for (const entry of entries) {
           const fullPath = path.join(dir, entry.name);
           if (entry.isDirectory()) {
-            if (enters(entry.name)) {
+            if (enters(entry.name, fullPath)) {
               await walk(fullPath);
             }
           } else if (entry.isFile() && isDocx(entry.name)) {
@@ -1085,15 +1100,29 @@ const MAX_KEPT_ERROR_CHARS = 64 * 1024;
       for (const p of filePatternAlternatives(options.filePattern)) {
         args.push(...(p.startsWith('!') ? [globFlag, p] : ['--pre-glob', p]));
       }
+      args.push(...this.skipFolderGlobs(options));
       // Add the root path for file mode
       args.push(options.rootPath);
     } else {
+      args.push(...this.skipFolderGlobs(options));
       // Content search: terminate options before the pattern to prevent 
       // patterns starting with '-' being interpreted as flags
       args.push('--', options.pattern, options.rootPath);
     }
     
     return args;
+  }
+
+  /**
+   * The globs that keep ripgrep out of the skipped folders. Anchored ("/")
+   * to the root, ripgrep's working directory, and last, since ripgrep's last
+   * matching glob wins: a pattern that matches a skipped folder's name doesn't
+   * let it back in. Excluded folders aren't entered at all. Without case, as
+   * the folders' paths are compared (see cloud-folders.ts).
+   */
+  private skipFolderGlobs(options: SearchSessionOptions): string[] {
+    return (options.skipFolders ?? []).flatMap(folder =>
+      ['--iglob', `!/${literalGlob(relativeToRoot(options.rootPath, folder))}`]);
   }
 
   /**

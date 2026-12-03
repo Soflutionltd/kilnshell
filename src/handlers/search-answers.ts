@@ -46,6 +46,11 @@ export const SEARCH_WORDS = {
     docx_folder: (u) => `${counted(u, 'a folder', 'folders')} couldn't be listed for the DOCX search (${u.example}${andMore(u)})`,
   } satisfies Record<UnsearchedKind, (u: Unsearched) => string>,
 
+  /** Cloud folders below the path that the search didn't walk into */
+  skippedCloud: (folders: string[]) =>
+    `☁️ Not searched: ${folders.join(', ')} (cloud folders: reading their files can download them and stall the search). ` +
+    'Search inside one, or pass includeCloud: true, to include them.',
+
   /** A failed search's whole answer */
   failedWithError: (sessionId: string, error: string) => `Search session ${sessionId} encountered an error: ${error}`,
   failedRipgrepEnded: (sessionId: string, how: string) => `Search session ${sessionId} failed: ripgrep stopped unexpectedly (${how}).`,
@@ -126,6 +131,10 @@ export function startSearchAnswer(
     }
   }
 
+  if (search.skippedCloudFolders.length > 0) {
+    text += `\n${SEARCH_WORDS.skippedCloud(search.skippedCloudFolders)}\n`;
+  }
+
   text += `\n${endedText(search) ?? SEARCH_WORDS.inProgress}`;
 
   return {
@@ -135,6 +144,7 @@ export function startSearchAnswer(
       isComplete: search.isComplete,
       outcome: search.outcome,
       totalResults: search.totalMatches,
+      skippedCloudFolders: search.skippedCloudFolders,
     },
   };
 }
@@ -177,6 +187,10 @@ export function searchResultsAnswer(
     text += `\n${describeSkippedLines(page.skippedLines)}`;
   }
 
+  if (page.skippedCloudFolders.length > 0) {
+    text += `\n${SEARCH_WORDS.skippedCloud(page.skippedCloudFolders)}`;
+  }
+
   const ended = endedText(page);
   if (ended) text += `\n${ended}`;
 
@@ -190,6 +204,7 @@ export function searchResultsAnswer(
       totalMatches: page.totalMatches,
       returnedCount: page.returnedCount,
       hasMoreResults: page.hasMoreResults,
+      skippedCloudFolders: page.skippedCloudFolders,
     },
   };
 }

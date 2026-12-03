@@ -33,6 +33,7 @@ export async function handleStartSearch(args: unknown): Promise<ServerResult> {
       timeout: parsed.data.timeout_ms,
       earlyTermination: parsed.data.earlyTermination,
       literalSearch: parsed.data.literalSearch,
+      includeCloud: parsed.data.includeCloud,
     });
 
     if (parsed.data.wait) {

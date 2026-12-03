@@ -677,6 +677,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
                         - filePattern: Optional filter to limit search to specific file types (e.g., "*.js", "package.json")
                         - ignoreCase: Case-insensitive search (default: true). Works for both file names and content.
                         - earlyTermination: Stop search early when exact filename match is found (optional: defaults to true for file searches, false for content searches)
+                        - includeCloud: On macOS, cloud folders below path (~/Library/CloudStorage for Google Drive, Dropbox, OneDrive...; ~/Library/Mobile Documents for iCloud Drive) are left out by default, because reading files there can download them and stall the search; the answer lists those it left out. Pass includeCloud=true to search them too, or start the search inside one.
                         
                         DECISION EXAMPLES:
                         - "find package.json" → searchType="files", pattern="package.json" (specific file)

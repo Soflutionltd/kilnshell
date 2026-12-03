@@ -209,6 +209,7 @@ export const StartSearchArgsSchema = z.object({
   // 'ui' marks widget-fired calls (e.g. markdown link-target search);
   // excluded from tool-call telemetry (see isUiOriginCall in server.ts).
   origin: z.enum(['ui', 'llm']).optional(),
+  includeCloud: z.boolean().optional(), // Also walk the macOS cloud folders below path (left out by default: see cloud-folders.ts)
 });
 
 export const GetMoreSearchResultsArgsSchema = z.object({
