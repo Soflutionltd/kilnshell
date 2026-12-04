@@ -12,6 +12,7 @@
   <img src="https://img.shields.io/badge/MCP-stdio-FF6A1A" alt="MCP">
   <img src="https://img.shields.io/badge/node-%E2%89%A522.12-3FB950" alt="Node 22.12+">
   <img src="https://img.shields.io/badge/license-MIT-8B95A7" alt="MIT">
+  <a href="https://glama.ai/mcp/servers/Soflutionltd/kilnshell"><img src="https://glama.ai/mcp/servers/Soflutionltd/kilnshell/badges/score.svg" alt="Soflutionltd/kilnshell MCP server on Glama"/></a>
 </p>
 
 ---
