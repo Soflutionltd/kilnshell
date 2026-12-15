@@ -1,15 +1,11 @@
-# Builds the .mcpb bundle, attaches it to the GitHub release and publishes the server
-# to the official MCP Registry (registry.modelcontextprotocol.io) as com.soflution/kilnshell (domain soflution.com, verified by DNS).
-# Runs on every v* tag, or by hand for an existing tag.
+# Publish an existing signed GitHub release on explicit request.
 name: MCP Registry
 
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to bundle and publish (for example v1.2.0)
+        description: Signed release tag to publish (for example v1.2.0)
         required: true
         type: string
       version:
@@ -18,7 +14,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
   id-token: write
 
 concurrency:
@@ -47,33 +43,17 @@ jobs:
           ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 0
 
-      - name: Use the packaging files of the default branch
-        if: steps.check.outputs.skip != 'true'
-        run: git checkout ${{ github.sha }} -- .mcp scripts/build-mcpb.mjs
-
-      - uses: actions/setup-node@v4
-        if: steps.check.outputs.skip != 'true'
-        with:
-          node-version: '22'
-
-      - name: Build
+      - name: Verify the signed VPS bundle
         if: steps.check.outputs.skip != 'true'
         run: |
-          npm ci
-          npm run build --if-present
-
-      - name: Bundle
-        if: steps.check.outputs.skip != 'true'
-        run: |
-          node scripts/build-mcpb.mjs "$TAG"
-          mv kilnshell-*.mcpb kilnshell.mcpb
-          echo "SHA=$(sha256sum kilnshell.mcpb | cut -d' ' -f1)" >> "$GITHUB_ENV"
-
-      - name: Attach to the release
-        if: steps.check.outputs.skip != 'true'
-        run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "kilnshell $TAG" --generate-notes
-          gh release upload "$TAG" kilnshell.mcpb --clobber
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          gh release download "$TAG" -p kilnshell.mcpb -p latest.json -p latest.json.sig
+          base64 -d latest.json.sig > signature.bin
+          openssl pkeyutl -verify -pubin -inkey bin/update.pub -rawin -in latest.json -sigfile signature.bin
+          SHA=$(sha256sum kilnshell.mcpb | cut -d' ' -f1)
+          jq -e --arg v "${TAG#v}" --arg sha "$SHA" '.name=="kilnshell" and .version==$v and .sha256==$sha' latest.json
+          echo "SHA=$SHA" >> "$GITHUB_ENV"
 
       - name: Write server.json
         if: steps.check.outputs.skip != 'true'

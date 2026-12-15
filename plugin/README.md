@@ -14,6 +14,10 @@ In Claude Code:
 
 In Claude Desktop, download `kilnshell.mcpb` from the [latest release](https://github.com/Soflutionltd/kilnshell/releases/latest) and double-click it.
 
+## Legacy npm channel
+
+For signed updates, install the GitHub extension or point your client at the verified bundle as described in the [installation guide](../README.md#install). The legacy npm plugin does not migrate itself.
+
 ## What it runs
 
 The plugin starts one local MCP server over stdio: the `kilnshell` npm package, always the latest version (`npx -y kilnshell@latest`), which then updates itself while it runs. Its source code is in this repository.

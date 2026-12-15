@@ -4,7 +4,7 @@
   "display_name": "Kilnshell",
   "version": "0.0.0",
   "description": "Local MCP server for AI agents: shell, files, search, processes, PDF, Excel and Word.",
-  "long_description": "Kilnshell gives an AI agent your terminal and your files: run commands and long-lived processes, read, write and edit files, search code and contents with ripgrep, and work with PDF, Excel and Word documents. It can do anything your user account can do on this machine, and it is not a sandbox. A fork of Desktop Commander: the server sends no telemetry, and the login shell environment is resolved once instead of for every command. It checks npm for a newer version every 6 hours and installs it; SOFLUTION_AUTO_UPDATE=0 turns that off.",
+  "long_description": "Kilnshell gives an AI agent your terminal and your files: run commands and long-lived processes, read, write and edit files, search code and contents with ripgrep, and work with PDF, Excel and Word documents. It can do anything your user account can do on this machine, and it is not a sandbox. A fork of Desktop Commander: the server sends no telemetry, and the login shell environment is resolved once instead of for every command. Every six hours it checks GitHub for signed server updates. Set SOFLUTION_AUTO_UPDATE=0 to disable this.",
   "author": {
     "name": "Soflution",
     "email": "contact@soflution.com",
@@ -52,5 +52,85 @@
     "runtimes": {
       "node": ">=22.12.0"
     }
-  }
+  },
+  "tools": [
+    {
+      "name": "get_config"
+    },
+    {
+      "name": "set_config_value"
+    },
+    {
+      "name": "read_file"
+    },
+    {
+      "name": "read_multiple_files"
+    },
+    {
+      "name": "write_file"
+    },
+    {
+      "name": "write_pdf"
+    },
+    {
+      "name": "create_directory"
+    },
+    {
+      "name": "list_directory"
+    },
+    {
+      "name": "move_file"
+    },
+    {
+      "name": "start_search"
+    },
+    {
+      "name": "get_more_search_results"
+    },
+    {
+      "name": "stop_search"
+    },
+    {
+      "name": "list_searches"
+    },
+    {
+      "name": "get_file_info"
+    },
+    {
+      "name": "edit_block"
+    },
+    {
+      "name": "start_process"
+    },
+    {
+      "name": "read_process_output"
+    },
+    {
+      "name": "interact_with_process"
+    },
+    {
+      "name": "force_terminate"
+    },
+    {
+      "name": "list_sessions"
+    },
+    {
+      "name": "list_processes"
+    },
+    {
+      "name": "batch"
+    },
+    {
+      "name": "wait_for"
+    },
+    {
+      "name": "kill_process"
+    },
+    {
+      "name": "get_usage_stats"
+    },
+    {
+      "name": "get_recent_tool_calls"
+    }
+  ]
 }

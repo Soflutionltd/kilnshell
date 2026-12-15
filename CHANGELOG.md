@@ -4,6 +4,10 @@ What changed for people who use Kilnshell, most recent first. Dates are those of
 
 Versions 1.0.0 to 1.0.4 were distributed as a `.mcpb` file on GitHub releases and installed from the Git repository (`npx -y github:Soflutionltd/kilnshell`). They were never published to npm. The first version on npm is 1.0.5.
 
+## 1.0.7 (2026-12-15)
+
+The GitHub extension now accepts only signed server updates. It verifies the release manifest, archive and installed files. Install this bundle once to migrate from npm. Production dependencies were refreshed.
+
 ## 1.0.6 (2026-12-01)
 
 Privacy and security fixes. Versions up to 1.0.5 are affected by each point below. Update.

@@ -1,6 +1,6 @@
 {
   "name": "kilnshell",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Local MCP server that gives an AI agent a shell, files, search, processes, PDF, Excel and Word on your machine. A fork of Desktop Commander whose server sends no telemetry.",
   "license": "MIT",
   "author": "Soflution",
@@ -93,7 +93,6 @@
     "cross-fetch": "^4.1.0",
     "exceljs": "^4.4.0",
     "fastest-levenshtein": "^1.0.16",
-    "glob": "^10.3.10",
     "highlight.js": "^11.11.1",
     "isbinaryfile": "^5.0.4",
     "markdown-it": "^14.1.0",
@@ -109,7 +108,7 @@
     "tiptap-markdown": "^0.9.0",
     "unified": "^11.0.5",
     "unpdf": "~1.8.1",
-    "zod": "^3.24.1",
+    "zod": "^4.6.7",
     "zod-to-json-schema": "^3.23.5"
   },
   "optionalDependencies": {
@@ -137,8 +136,10 @@
       "chokidar": "^4.0.3"
     },
     "exceljs": {
-      "uuid": "^11.1.1"
+      "uuid": "^11.1.1",
+      "unzipper": "0.12.5"
     },
+    "archiver-utils": {"glob": "15.0.5"},
     "proxy-addr": "^2.0.8",
     "argparse": "^2.0.1"
   },

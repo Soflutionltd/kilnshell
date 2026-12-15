@@ -33,7 +33,7 @@ In the author's benchmark on one Mac, tool calls took 11 to 122 times less time 
 - **This gives an agent your user account's power.** Any agent connected to Kilnshell can run any command and read, change or delete any file that you can. Kilnshell asks for no confirmation itself: whether you see a call before it runs depends on your MCP client's approval settings.
 - **It is not a sandbox.** The allowed folders and the blocked commands reduce accidents. They do not stop an agent that has been misled, for example by instructions hidden in a file or a web page it read. To contain an agent, run Kilnshell in a container, a virtual machine or a separate user account. Details in [what the guardrails do, and do not do](#what-the-guardrails-do-and-do-not-do) and in [SECURITY.md](SECURITY.md).
 - **License and origin.** MIT. Kilnshell is a fork of Desktop Commander by Eduard Ruzga and the Desktop Commander contributors, also MIT. It is an independent project, not affiliated with or endorsed by them ([Credits and license](#credits-and-license)).
-- **It updates itself.** Every 6 hours the launcher asks npm for a newer `kilnshell`, installs it with `npm install` and switches to it, without asking. You can turn this off ([Automatic updates](#automatic-updates)).
+- **Automatic updates.** The current GitHub extension verifies signed updates. See [Automatic updates](#automatic-updates) for the controls and migration steps.
 - **Versions up to 1.0.5 sent usage data from two scripts.** The server never did, but in 1.0.5 and earlier `kilnshell-setup` (`kilnshell setup`) and `kilnshell-remove` (`kilnshell remove`) posted events to Desktop Commander's telemetry server. That code is removed in 1.0.6: it and later versions send nothing. No install method below uses those two scripts ([Your data](#your-data)).
 - **It shares its config folder with Desktop Commander.** Both use `~/.claude-server-commander`. If you run both, they read and write the same settings and logs.
 - **One maintainer, a young project, no outside audit.** The first release is dated 2026-10-26. No security audit by a third party has been published, and the benchmark has not been reproduced by anyone else.
@@ -44,55 +44,17 @@ In the author's benchmark on one Mac, tool calls took 11 to 122 times less time 
 
 Download [`kilnshell.mcpb`](https://github.com/Soflutionltd/kilnshell/releases/latest/download/kilnshell.mcpb) and double-click it (or Settings > Extensions > Advanced settings > Install Extension).
 
-### Claude Code
+### Other MCP clients
 
-```
-/plugin install kilnshell --marketplace Soflutionltd/kilnshell
-```
-
-This needs Claude Code 2.1.275 or later. The plugin starts `npx -y kilnshell@latest`. Claude Code already has its own shell and file tools ([Is it for you?](#is-it-for-you)).
-
-### Cursor or any MCP client
-
-```json
-{
-  "mcpServers": {
-    "kilnshell": {
-      "command": "npx",
-      "args": ["-y", "kilnshell@latest"]
-    }
-  }
-}
-```
-
-### From a local clone
-
-```bash
-git clone https://github.com/Soflutionltd/kilnshell && cd kilnshell && npm install
-```
-
-```json
-{ "mcpServers": { "kilnshell": { "command": "node", "args": ["/absolute/path/to/kilnshell/bin/supervise.cjs"] } } }
-```
-
-`npm install` also builds the server. Started through `bin/supervise.cjs`, a clone still updates itself from npm. To run exactly the code you cloned, point the client at `dist/index.js` instead, or set `SOFLUTION_AUTO_UPDATE=0`.
-
-Kilnshell is also listed in the official [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=com.soflution/kilnshell) as `com.soflution/kilnshell`. That entry points to the `.mcpb` file of each GitHub release.
+Extract the verified GitHub bundle to a fixed local directory. With Node 22.12 or later, set the server command to `node` and its only argument to the absolute path of `bin/supervise.cjs` there. Older clients configured to launch the npm package or plugin stay on the legacy channel. Replace that configuration manually to migrate.
 
 ### Automatic updates
 
-Every install above goes through a small launcher, `bin/supervise.cjs`. The MCP client talks to the launcher, and the server runs behind it as a child process.
+Starting with the 1.0.7 GitHub bundle, the launcher checks GitHub Releases after ten seconds and every six hours thereafter. It verifies the Ed25519 signature on the exact bytes of `latest.json` with the public key in `bin/update.pub`. The signed manifest binds the version, size, SHA-256 of the bundle and the digest of the installed files.
 
-1. Ten seconds after it starts, then every 6 hours, the launcher sends one request to `registry.npmjs.org` for the latest version number of `kilnshell`. The request carries nothing about your machine or your use.
-2. If that version is newer, it runs `npm install kilnshell@<version>` in the background, into `~/.soflution/mcp/kilnshell/<version>`. As with any `npm install`, the install scripts of the package and of its dependencies run, and npm checks each download against the checksum the registry publishes.
-3. Once no request is in flight, it starts the new version, replays the MCP handshake to it, and tells the client that the tool list may have changed. Claude or Cursor does not need a restart.
-4. A version that stops within 30 seconds of starting, or fails to start three times, is dropped and never picked again on that machine. The version you installed runs instead.
+The launcher extracts a newer release into a private staging directory and checks its contents before switching between requests. It rechecks cached code on startup. A failed check keeps the current server running. The update path never runs npm or dependency install scripts. The launcher and its trust key remain in the initially installed extension.
 
-What this means: a new release published to npm under the `kilnshell` name runs on your machine within about 6 hours, without your review. Releases are published from GitHub Actions with npm provenance, so you can check on npmjs.com which commit a version was built from. The launcher itself does not check provenance or any signature.
-
-Turn automatic updates off with `SOFLUTION_AUTO_UPDATE=0` or `NO_UPDATE_NOTIFIER=1` in the server's environment. They are also off when `CI` is set, and nothing is installed when `npm` cannot be found. With `npx -y kilnshell@latest`, npx may still fetch the latest version each time the client starts the server: pin a version (`kilnshell@1.0.5`) to prevent that.
-
-A server started directly with `node dist/index.js` never installs anything. It sends one request to `registry.npmjs.org` three seconds after it starts and, if a newer version exists, adds one line saying so to its first tool result. `NO_UPDATE_NOTIFIER=1` turns that off.
+Set `SOFLUTION_AUTO_UPDATE=0` or `NO_UPDATE_NOTIFIER=1` to run the original bundled server without any automatic checks. Directly starting `node dist/index.js` also disables updates. Legacy npm installations do not acquire this policy automatically.
 
 ## Your data
 
@@ -113,7 +75,7 @@ None of the install methods above runs these scripts. If you ran one of them wit
 
 - `read_file` with `isUrl: true` fetches that URL;
 - `wait_for` with `url` or `port` connects to that address;
-- Installing the package downloads a browser: the `puppeteer` dependency (through `md-to-pdf`) fetches Chrome for Testing from Google's servers into `~/.cache/puppeteer` when npm installs it, so at the first start and at each automatic update that changes it. `PUPPETEER_SKIP_DOWNLOAD=1` in the environment of the MCP entry prevents it.
+- Source builds can fetch Chrome when npm runs Puppeteer install scripts. Release bundles skip those scripts.
 - `write_pdf` needs Chrome. If no Chrome is found on the machine, the first `write_pdf` downloads Chrome (about 150 MB) from Google's servers through `@puppeteer/browsers` into `~/.claude-server-commander/puppeteer-cache`;
 - commands that the agent runs can reach the network like any program you start in a terminal.
 
@@ -130,7 +92,7 @@ None of the install methods above runs these scripts. If you ran one of them wit
 
 These files are plain text and are not encrypted. Anything that can read your home folder can read them. A secret typed in a command or written to a file through Kilnshell ends up in the tool call log and the history.
 
-**What goes into the agent's context.** Tool results contain the tool's output. Kilnshell adds text of its own in three cases: an error or usage hint from the tool, a warning when a call used a parameter the tool does not support, and the one-line update notice described above.
+**Tool responses.** Results can include error details, usage hints and warnings about unsupported parameters.
 
 ## Uninstall
 
@@ -171,7 +133,7 @@ Kilnshell runs commands with your environment variables, as your login shell set
 - The guardrails above are not a security boundary.
 - In 1.0.5 and earlier, `kilnshell-setup` and `kilnshell-remove` sent usage data to Desktop Commander's servers ([Your data](#your-data)).
 - The code of Desktop Commander's `remote` mode is still in the package, with its `@supabase/supabase-js` dependency and the address of that project's cloud service. No Kilnshell command runs it.
-- Automatic updates install new code without review, and the launcher does not verify a signature ([Automatic updates](#automatic-updates)).
+- Automatic updates run newly signed server code without asking. Disable them if you need to review each change.
 - Tool call logs keep full arguments in plain text, and the renamed copies of `claude_tool_call.log` are never deleted.
 - The benchmark was run by the author on one Mac, against Desktop Commander 0.3.1 only. It has not been run against later Desktop Commander versions or against other servers, and nobody else has reproduced it.
 - The largest gain, on starting commands, comes from reading the shell profile once. That cache is not used on Windows, and the gain is small with an empty shell profile.

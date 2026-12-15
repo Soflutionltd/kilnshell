@@ -10,7 +10,7 @@ A problem that also exists in Desktop Commander, the project Kilnshell is forked
 
 ## Supported versions
 
-Only the latest release on npm is supported. Installs that go through the launcher (`bin/supervise.cjs`, used by `npx kilnshell`, the Claude Code plugin and the `.mcpb` extension) move to the latest release on their own, unless they are started with `SOFLUTION_AUTO_UPDATE=0` or `NO_UPDATE_NOTIFIER=1`.
+The supported distribution is the latest signed GitHub bundle. Manually replace the old npm or plugin configuration to migrate.
 
 ## Threat model: Kilnshell is not a sandbox
 
@@ -40,7 +40,7 @@ These are in scope, among others:
 
 - a file tool (`read_file`, `write_file`, `edit_block`, `move_file`, search) reaching a path outside `allowedDirectories` without running a command;
 - a tool call from one client affecting another user of the machine;
-- the server or the launcher sending data to a third party, or running code that did not come from the `kilnshell` package on npm;
+- the server or the launcher sending data to a third party, or running code that did not come from the verified GitHub release;
 - anything that lets a remote party, rather than the connected client, make Kilnshell act.
 
 ## Known open points
@@ -52,9 +52,9 @@ These are in scope, among others:
 
 ## Automatic updates and the supply chain
 
-The launcher installs new versions of the `kilnshell` npm package without asking, within about 6 hours of their publication. It relies on npm: the registry's checksum is verified for each download, and the install scripts of the package and its dependencies run. The launcher does not verify a signature or the npm provenance statement itself.
+The GitHub extension from version 1.0.7 checks for signed updates every six hours. The client verifies an Ed25519 signature on the manifest, checks the bundle hash and size, and validates the extracted files against the signed tree hash. The launcher uses a built-in public key. An older installation using npm needs a manual replacement. A malicious local process with the same privileges could alter the launcher itself. Set `SOFLUTION_AUTO_UPDATE=0` to disable updates.
 
-Releases are built and published by the [Release workflow](.github/workflows/release.yml) of this repository with `npm publish --provenance`, so the npm page of each version links to the commit and the workflow run that produced it. Anyone who obtains the publishing rights of the npm package could ship code to every auto-updating install. `SOFLUTION_AUTO_UPDATE=0` turns updates off; pinning a version (`kilnshell@1.0.5`) in the client configuration stops `npx` from fetching newer ones.
+Build the bundle on the Soflution VPS with the lockfile and the platform search binaries. On the separate signing host, run `node scripts/sign-release.cjs /path/to/kilnshell.mcpb`. Publish the bundle, `latest.json`, `latest.json.sig` and `update.pub` together under the matching version tag. Independently compare the initial key with `bin/update.pub` in a trusted checkout.
 
 ## State of review
 

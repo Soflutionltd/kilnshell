@@ -1,16 +1,8 @@
 #!/usr/bin/env node
 'use strict';
-// Soflution MCP supervisor: keeps the server up to date without restarting Claude or Cursor.
-//
-// The MCP client (Claude, Cursor...) talks to this small process, which
-// stays connected; the real server runs behind it as a child process. In the background the
-// supervisor asks npm for the latest version and installs it next to the current one, in
-// ~/.soflution/mcp/<package>/<version> (npm checks the package integrity). As soon as no request
-// is in flight, it starts the new version, replays the MCP handshake to it, switches over and
-// tells the client the tool list may have changed. If the new version fails to start, the
-// current one keeps running and that version is never picked automatically again on this machine.
-//
-// Network: one GET to registry.npmjs.org at start-up and every 6 hours. Nothing else is sent.
+// Signed GitHub updates only. Keep the last working server until the new
+// one has completed the MCP handshake. Never run npm or install scripts.
+const releases = require('./signed-update.cjs');
 // NO_UPDATE_NOTIFIER=1 or SOFLUTION_AUTO_UPDATE=0: no check, no install, no switch.
 // Modes that are not MCP over stdio (setup, --http, --dashboard...) run the server directly.
 
@@ -24,7 +16,7 @@ const ROOT = path.join(__dirname, '..');
 const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'update.json'), 'utf8')); // { package, server, passthrough }
 const OWN_VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 const OFF = Boolean(process.env.NO_UPDATE_NOTIFIER) || process.env.SOFLUTION_AUTO_UPDATE === '0' || Boolean(process.env.CI);
-const HOME = path.join(os.homedir(), '.soflution', 'mcp', cfg.package);
+const HOME = path.join(os.homedir(), '.soflution', 'mcp', cfg.package, 'signed-v1');
 const STATE = path.join(HOME, 'state.json');
 const CHECK_EVERY_MS = 6 * 3600 * 1000;
 const HEALTHY_AFTER_MS = 120 * 1000;
@@ -72,7 +64,7 @@ function reject(version) {
   writeState(s);
 }
 
-const serverIn = (dir) => path.join(dir, 'node_modules', cfg.package, cfg.server);
+const serverIn = (dir) => path.join(dir, cfg.server);
 const OWN = { version: OWN_VERSION, entry: path.join(ROOT, cfg.server) };
 
 /** The version to start with: an installed update newer than this package, unless it keeps crashing. */
@@ -80,7 +72,7 @@ function pickStart() {
   if (OFF) return OWN;
   const s = readState();
   const inst = s.installed;
-  if (!inst || !isNewer(inst.version, OWN_VERSION) || s.rejected.includes(inst.version) || !fs.existsSync(serverIn(inst.dir))) return OWN;
+  if (!inst || !isNewer(inst.version, OWN_VERSION) || s.rejected.includes(inst.version) || !releases.installed(HOME, inst.version)) return OWN;
   if (!s.healthy && s.boots >= MAX_BOOTS) {
     log(`${inst.version} failed to start ${s.boots} times, back to ${OWN_VERSION}`);
     reject(inst.version);
@@ -90,7 +82,7 @@ function pickStart() {
     s.boots += 1;
     writeState(s);
   }
-  return { version: inst.version, entry: serverIn(inst.dir) };
+  return { version: inst.version, entry: serverIn(path.join(HOME, inst.version)) };
 }
 
 // ---------- passthrough modes ----------
@@ -323,21 +315,6 @@ function switchWhenIdle(target) {
 
 // ---------- background install ----------
 
-function findNpm() {
-  const win = process.platform === 'win32';
-  const name = win ? 'npm.cmd' : 'npm';
-  const dirs = [path.dirname(process.execPath), ...(process.env.PATH || '').split(path.delimiter)];
-  if (!win) dirs.push('/opt/homebrew/bin', '/usr/local/bin', '/usr/bin');
-  for (const d of dirs) {
-    const p = path.join(d, name);
-    try {
-      fs.accessSync(p, fs.constants.X_OK);
-      return p;
-    } catch {}
-  }
-  return null;
-}
-
 function lock() {
   const file = path.join(HOME, 'install.lock');
   try {
@@ -362,68 +339,27 @@ function cleanup(keep) {
 }
 
 async function checkForUpdate() {
-  let latest;
-  try {
-    const res = await fetch(`${process.env.SOFLUTION_REGISTRY || 'https://registry.npmjs.org'}/${encodeURIComponent(cfg.package)}/latest`, {
-      headers: { accept: 'application/json' },
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!res.ok) return;
-    latest = (await res.json()).version;
-  } catch {
-    return; // offline
-  }
-  if (!current || !isNewer(latest, current.version)) return;
-  const s = readState();
-  if (s.rejected.includes(latest)) return;
-
-  // Already installed by another instance: just switch.
-  if (s.installed && s.installed.version === latest && fs.existsSync(serverIn(s.installed.dir))) {
-    switchWhenIdle({ version: latest, entry: serverIn(s.installed.dir) });
-    return;
-  }
-  const npm = findNpm();
-  if (!npm) {
-    log(`${latest} is available, but npm was not found to install it`);
-    return;
-  }
+  const release = await releases.latest();
+  const version = release.manifest.version;
+  if (!current || !isNewer(version, current.version)) return;
   const unlock = lock();
   if (!unlock) return;
-  const dir = path.join(HOME, latest);
-  fs.rmSync(dir, { recursive: true, force: true });
-  fs.mkdirSync(dir, { recursive: true });
-  log(`installing ${latest} in the background`);
-  const env = { ...process.env, PATH: [path.dirname(process.execPath), process.env.PATH || ''].join(path.delimiter) };
-  await new Promise((resolve) => {
-    const child = spawn(npm, ['install', '--prefix', dir, '--omit=dev', '--no-audit', '--no-fund', '--loglevel=error', `${cfg.package}@${latest}`], {
-      env,
-      stdio: ['ignore', 'ignore', 'ignore'],
-      shell: process.platform === 'win32',
-      windowsHide: true,
-    });
-    child.on('error', (e) => {
-      unlock();
-      log(`install failed: ${e.message}`);
-      resolve();
-    });
-    child.on('exit', (code) => {
-      unlock();
-      if (code !== 0 || !fs.existsSync(serverIn(dir))) {
-        log(`install of ${latest} failed (npm exit ${code}), retried at the next check`);
-        fs.rmSync(dir, { recursive: true, force: true });
-        return resolve();
-      }
-      const st = readState();
-      st.installed = { version: latest, dir };
-      st.healthy = false;
-      st.boots = 0;
-      writeState(st);
-      cleanup([latest, current ? current.version : '']);
-      log(`${latest} installed`);
-      switchWhenIdle({ version: latest, entry: serverIn(dir) });
-      resolve();
-    });
-  });
+  try {
+    const state = readState();
+    if (state.rejected.includes(version) ||
+        (state.installed && isNewer(state.installed.version, version))) return;
+    if (!releases.installed(HOME, version)) await releases.install(release, HOME);
+    if (state.installed?.version !== version) {
+      state.installed = { version };
+      state.healthy = false;
+      state.boots = 0;
+      writeState(state);
+    }
+    cleanup([version, current.version]);
+    switchWhenIdle({ version, entry: serverIn(path.join(HOME, version)) });
+  } finally {
+    unlock();
+  }
 }
 
 // ---------- go ----------
