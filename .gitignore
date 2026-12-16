@@ -65,3 +65,8 @@ mcpb-bundle/
 
 # Local Claude Code settings (per person)
 .claude/settings.local.json
+
+# Built by the native visual helper scripts
+/bin/visual-windows.exe
+
+/bin/Kilnshell.app/

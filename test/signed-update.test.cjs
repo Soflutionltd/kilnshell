@@ -54,6 +54,27 @@ test('cache integrity covers file contents and additions', t => {
   assert.notEqual(treeHash(dir), digest);
   assert.equal(updates.installed(dir, '../other'), false);
 });
+test('only the packaged visual app binary gets execution permission', t => {
+  const source = temp(t);
+  const target = temp(t);
+  const zip = new PizZip();
+  const executable = 'bin/Kilnshell.app/Contents/MacOS/Kilnshell';
+  for (const [file, contents] of Object.entries({
+    'package.json': JSON.stringify(info), 'dist/index.js': 'server', [executable]: 'test-binary',
+    'bin/Kilnshell.app/Contents/not-executable': 'data', 'bin/visual-windows.exe': 'windows'
+  })) {
+    fs.mkdirSync(path.dirname(path.join(source,file)),{recursive:true});
+    fs.writeFileSync(path.join(source,file),contents);
+    zip.file(file,contents);
+  }
+  const bytes = zip.generate({ type: 'nodebuffer' });
+  updates.extract(bytes,{ ...release(bytes),tree:treeHash(source) },target);
+  assert.equal(fs.readFileSync(path.join(target,executable),'utf8'),'test-binary');
+  if (process.platform !== 'win32') {
+    assert.ok(fs.statSync(path.join(target,executable)).mode & 0o100);
+    assert.equal(fs.statSync(path.join(target,'bin/Kilnshell.app/Contents/not-executable')).mode & 0o111,0);
+  }
+});
 test('packaged update including Windows search can be installed and verified', {skip: !process.env.CHECK_MCPB}, t => {
   const data = fs.readFileSync(process.env.CHECK_MCPB);
   const zip = new PizZip(data);

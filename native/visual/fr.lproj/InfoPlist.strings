@@ -1,0 +1,2 @@
+"NSScreenCaptureUsageDescription" = "Kilnshell capture uniquement la fenêtre autorisée pour le test visuel. Aucun son n’est enregistré.";
+"NSAccessibilityUsageDescription" = "Kilnshell examine les commandes des applications autorisées et teste les clics et la saisie.";

@@ -121,6 +121,21 @@
       "name": "batch"
     },
     {
+      "name": "visual_permissions"
+    },
+    {
+      "name": "visual_windows"
+    },
+    {
+      "name": "visual_inspect"
+    },
+    {
+      "name": "visual_focus"
+    },
+    {
+      "name": "visual_action"
+    },
+    {
       "name": "wait_for"
     },
     {

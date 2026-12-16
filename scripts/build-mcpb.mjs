@@ -52,9 +52,12 @@ if (existsSync(rgScript) && existsSync(join(out, 'node_modules/@vscode/ripgrep')
   copyFileSync(join(root, 'scripts/ripgrep-wrapper.js'), join(out, 'node_modules/@vscode/ripgrep/lib/index.js'));
 }
 for (const required of ['node_modules/@img/sharp-wasm32', 'node_modules/@vscode/ripgrep/bin/rg-x86_64-pc-windows-msvc.exe',
+  'bin/Kilnshell.app/Contents/MacOS/Kilnshell', 'bin/Kilnshell.app/Contents/Info.plist',
+  'bin/Kilnshell.app/Contents/_CodeSignature/CodeResources', 'bin/visual-windows.exe',
   'bin/update.pub', 'bin/supervise.cjs', 'dist/index.js']) {
   if (!existsSync(join(out, required))) throw new Error('Missing ' + required);
 }
+chmodSync(join(out, 'bin/Kilnshell.app/Contents/MacOS/Kilnshell'), 0o755);
 run('node_modules/.bin/mcpb validate mcpb-bundle/manifest.json');
 writeFileSync(join(out, '.tree.sha256'), treeHash(out) + '\n');
 rmSync(join(root, 'kilnshell.mcpb'), { force: true });

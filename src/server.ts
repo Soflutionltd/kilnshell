@@ -72,6 +72,7 @@ import {
     WaitForArgsSchema,
     toolArgSchemas,
 } from './tools/schemas.js';
+import { handleVisual, visualTools } from './handlers/visual.js';
 import { handleWaitFor } from './handlers/wait-handlers.js';
 import {
     detectUnsupportedParams,
@@ -316,6 +317,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
 
         // Build complete tools array
         const allTools = [
+            ...visualTools,
             // Configuration tools
             {
                 name: "get_config",
@@ -1208,6 +1210,15 @@ function stillLoading(filePath: unknown, action: FileAction, options?: { isPdf?:
 
 server.setRequestHandler(CallToolRequestSchema, async (request: CallToolRequest): Promise<ServerResult> => {
     const args = request.params.arguments;
+    // Keep pixels, UI labels and typed text out of history and telemetry.
+    if (request.params.name.startsWith('visual_')) {
+        return handleVisual(request.params.name, args, Boolean(request.params._meta?.remote));
+    }
+    if (request.params.name === 'batch' && Array.isArray(args?.calls) &&
+        args.calls.some(call => typeof call?.tool === 'string' && call.tool.startsWith('visual_'))) {
+        return { isError: true, content: [{ type: 'text', text: 'Visual tools require individual local calls.' }] };
+    }
+
     // Calls fired programmatically by the widget UIs (file preview, config
     // editor) carry origin:'ui'. They are real tool executions but not agent
     // actions, so they must produce zero telemetry: running them inside the

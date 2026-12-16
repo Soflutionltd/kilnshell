@@ -76,7 +76,7 @@ function extract(bytes, manifest, dest) {
     const data = entry.asNodeBuffer();
     unpacked += data.length;
     if (unpacked > 512 * 1024 * 1024) throw new Error('Unpacked release too large');
-    const executable = name.startsWith('node_modules/@vscode/ripgrep/bin/rg-');
+    const executable = name === 'bin/Kilnshell.app/Contents/MacOS/Kilnshell' || name.startsWith('node_modules/@vscode/ripgrep/bin/rg-');
     fs.writeFileSync(file, data, { flag: 'wx', mode: executable ? 0o700 : 0o600 });
   }
   if (treeHash(dest) !== manifest.tree) throw new Error('Invalid Kilnshell contents');

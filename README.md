@@ -48,6 +48,27 @@ Download [`kilnshell.mcpb`](https://github.com/Soflutionltd/kilnshell/releases/l
 
 Extract the verified GitHub bundle to a fixed local directory. With Node 22.12 or later, set the server command to `node` and its only argument to the absolute path of `bin/supervise.cjs` there. Older clients configured to launch the npm package or plugin stay on the legacy channel. Replace that configuration manually to migrate.
 
+### Local visual testing
+
+The signed desktop bundle includes an optional window inspector for macOS 14+ and Windows 10 1809+ x64 with .NET Framework 4.8. The module is off by default. Configure the local server environment and restart it. For example, on a Mac:
+
+```json
+{
+  "KILNSHELL_VISUAL_MODE": "read",
+  "KILNSHELL_VISUAL_APPS": "[\"com.soflution.mail\"]"
+}
+```
+
+On Windows the list contains exact absolute paths such as `C:\Tests\Fixture.exe`, encoded as a JSON array in the environment variable. Use `control` instead of `read` only for an interactive test with user approval. Allow only trusted applications. Never include a password manager, a system settings app or Kilnshell itself.
+
+1. Call `visual_windows` to check availability. On macOS, explicitly ask the user before invoking `visual_permissions` with `access` set to `screen` (single-window images) or `accessibility` (UI elements and input). The signed Kilnshell app opens through LaunchServices and lists the requested applications. Only the person can approve. Review the system dialog and cancel if it names an unexpected app. No audio is captured. Check the returned permissions again. Use `revoke` to clear the local list and System Settings to revoke OS grants.
+2. Select a returned `window` ID. Use `visual_focus` only in control mode. Call `visual_inspect` with that ID. Images and accessibility nodes can be requested separately. Bounds are relative to the window in image pixels. Some custom interfaces expose no nodes or editable text fields.
+3. For an active window use the single-use 30-second `snapshot` with `visual_action`, e.g. `{"snapshot":"<id>","action":{"kind":"click","x":42,"y":50}}`. Other actions are drag, scroll, type into an identified editable field, and a limited set of keys. Inspect again before the next action. Changes to the contents alone may not invalidate the snapshot. An input event does not guarantee a UI change.
+
+Visual calls are excluded from Kilnshell history and reject batch and marked remote calls. An intermediary can still log data or omit remote metadata. Use a trusted local client only. Screenshots, labels and input pass to the calling client and may contain private information. Never type secrets or use these tools to grant permissions. Windows uses the interactive desktop and moves the pointer. Avoid concurrent input. The app allowlist is scoped to these tools. Kilnshell also has shell access and is not a security sandbox.
+
+**Packaging.** Build the signed universal helper on macOS with `VISUAL_SIGN_IDENTITY="..." bash scripts/visual-mac.sh`. Transfer only the resulting `bin/Kilnshell.app` bundle to the packaging checkout. Build the Windows helper with `bash scripts/visual-windows.sh` on the Linux x64 build host with Docker. Both are required by the MCPB builder and covered by the signed update tree. For a Mac smoke test run `bash scripts/test-visual-mac.sh` with the compiled JS present. It only targets a private test panel, and verifies denial when the fixture is not authorized.
+
 ### Automatic updates
 
 Starting with the 1.0.7 GitHub bundle, the launcher checks GitHub Releases after ten seconds and every six hours thereafter. It verifies the Ed25519 signature on the exact bytes of `latest.json` with the public key in `bin/update.pub`. The signed manifest binds the version, size, SHA-256 of the bundle and the digest of the installed files.
