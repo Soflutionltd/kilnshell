@@ -2,7 +2,7 @@
   "name": "kilnshell",
   "version": "1.0.6",
   "description": "Local MCP server that gives an AI agent a shell, files, search, processes, PDF, Excel and Word on your machine. A fork of Desktop Commander whose server sends no telemetry.",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "author": "Soflution",
   "homepage": "https://github.com/Soflutionltd/kilnshell#readme",
   "repository": {

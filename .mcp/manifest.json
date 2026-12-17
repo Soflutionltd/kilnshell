@@ -16,7 +16,7 @@
   },
   "homepage": "https://github.com/Soflutionltd/kilnshell",
   "support": "https://github.com/Soflutionltd/kilnshell/issues",
-  "license": "MIT",
+  "license": "LicenseRef-Soflution-1.1 AND MIT",
   "keywords": [
     "terminal",
     "shell",

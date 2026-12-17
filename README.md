@@ -11,7 +11,7 @@
   <a href="https://github.com/Soflutionltd/kilnshell/actions/workflows/ci.yml"><img src="https://github.com/Soflutionltd/kilnshell/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/MCP-stdio-FF6A1A" alt="MCP">
   <img src="https://img.shields.io/badge/node-%E2%89%A522.12-3FB950" alt="Node 22.12+">
-  <img src="https://img.shields.io/badge/license-MIT-8B95A7" alt="MIT">
+  <img src="https://img.shields.io/badge/license-source%20available-8B95A7" alt="License">
 </p>
 
 ---
@@ -32,7 +32,7 @@ In the author's benchmark on one Mac, tool calls took 11 to 122 times less time 
 
 - **This gives an agent your user account's power.** Any agent connected to Kilnshell can run any command and read, change or delete any file that you can. Kilnshell asks for no confirmation itself: whether you see a call before it runs depends on your MCP client's approval settings.
 - **It is not a sandbox.** The allowed folders and the blocked commands reduce accidents. They do not stop an agent that has been misled, for example by instructions hidden in a file or a web page it read. To contain an agent, run Kilnshell in a container, a virtual machine or a separate user account. Details in [what the guardrails do, and do not do](#what-the-guardrails-do-and-do-not-do) and in [SECURITY.md](SECURITY.md).
-- **License and origin.** MIT. Kilnshell is a fork of Desktop Commander by Eduard Ruzga and the Desktop Commander contributors, also MIT. It is an independent project, not affiliated with or endorsed by them ([Credits and license](#credits-and-license)).
+- **License and origin.** New work is source-available. Kilnshell is a fork of Desktop Commander by Eduard Ruzga and the Desktop Commander contributors, under MIT. It is an independent project, not affiliated with or endorsed by them ([Credits and license](#credits-and-license)).
 - **It updates itself.** Every 6 hours the launcher asks npm for a newer `kilnshell`, installs it with `npm install` and switches to it, without asking. You can turn this off ([Automatic updates](#automatic-updates)).
 - **Versions up to 1.0.5 sent usage data from two scripts.** The server never did, but in 1.0.5 and earlier `kilnshell-setup` (`kilnshell setup`) and `kilnshell-remove` (`kilnshell remove`) posted events to Desktop Commander's telemetry server. That code is removed in 1.0.6: it and later versions send nothing. No install method below uses those two scripts ([Your data](#your-data)).
 - **It shares its config folder with Desktop Commander.** Both use `~/.claude-server-commander`. If you run both, they read and write the same settings and logs.
@@ -288,6 +288,10 @@ Changes by version are in [CHANGELOG.md](CHANGELOG.md). To report a vulnerabilit
 
 Kilnshell is built on [Desktop Commander](https://github.com/wonderwhy-er/DesktopCommanderMCP) by Eduard Ruzga and the Desktop Commander contributors, released under the MIT license. Their full commit history is kept in this repository. Kilnshell is an independent project, not affiliated with or endorsed by them.
 
-MIT. Copyright 2024-2025 Eduard Ruzga and Desktop Commander Contributors, copyright 2026 Soflution. See [LICENSE](LICENSE).
+Earlier MIT work. Copyright 2024-2025 Eduard Ruzga and Desktop Commander Contributors, copyright 2026 Soflution. See [LICENSE](LICENSE).
 
 Published by [Soflution](https://soflution.com).
+
+## License and contributions
+
+New Soflution work is [source-available](LICENSE). You may read it, learn from it, run it and propose changes here. Reusing the covered code in another project or redistributing it requires permission. The [previous terms](LICENSE-MIT.txt) remain in effect for earlier material. Third-party rights are unchanged.
